@@ -10,6 +10,130 @@ const courseRepository = require('../repositories/courseRepository');
 const productRepository = require('../repositories/productRepository');
 const articleRepository = require('../repositories/articleRepository');
 const contentRepository = require('../repositories/contentRepository');
+const liveInteractionSectorRepository = require('../repositories/liveInteractionSectorRepository');
+
+const INITIAL_LIVE_INTERACTION_SECTORS = [
+  {
+    slug: 'government',
+    label_fa: 'ادارات، سازمان‌ها و بانک‌ها',
+    label_en: 'Government Offices & Banking',
+    architecture_fa:
+      'استقرار بومی سامانه جستجوی معنایی اسناد (RAG فارسی) + دستیار هوشمند پاسخگویی ارباب‌رجوع روی شبکه داخلی ایزوله.',
+    architecture_en:
+      'Air-gapped On-Premise Persian RAG Document Intelligence + Citizen Helpdesk Copilot inside private VLANs.',
+    impact_fa: '۷۰٪ کاهش زمان پاسخگویی به استعلامات و مکاتبات اداری',
+    impact_en: '70% faster administrative & regulatory document retrieval',
+    deployment_fa: 'سرور داخلی سازمان (On-Premise) — بدون خروج داده',
+    deployment_en: '100% On-Premise Sovereign Deployment',
+    recommended_slug: 'vira-docmind-ai',
+    recommended_name_fa: 'ویرا داک‌مایند (VIRA DocMind AI)',
+    recommended_name_en: 'VIRA DocMind AI',
+    product_url: '/products/vira-docmind-ai',
+    product_cta_fa: 'مشاهده جزئیات',
+    product_cta_en: 'View details',
+    consultation_url_fa: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+      'مشاوره استقرار ویرا داک‌مایند (VIRA DocMind AI)'
+    )}`,
+    consultation_url_en: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+      'Consultation: VIRA DocMind AI'
+    )}`,
+    consultation_cta_fa: 'درخواست مشاوره',
+    consultation_cta_en: 'Request consultation',
+    icon_name: 'Building2',
+    sort_order: 1,
+    is_active: true,
+  },
+  {
+    slug: 'industrial',
+    label_fa: 'صنایع، کارخانجات و انرژی',
+    label_en: 'Manufacturing & Industrial Plants',
+    architecture_fa:
+      'اتصال امن پروتکل‌های PLC/SCADA به موتور تشخیص ناهنجاری سری‌زمانی در لبه (Edge AI) جهت نگهداری پیش‌بینانه خطوط تولید.',
+    architecture_en:
+      'Non-intrusive OPC-UA/Modbus sensor ingestion with Edge AI anomaly detection for predictive maintenance.',
+    impact_fa: '۴۵٪ کاهش توقفات اضطراری و هزینه‌های تعمیرات ناگهانی',
+    impact_en: '45% reduction in unplanned line downtime',
+    deployment_fa: 'پردازش لبه در سایت کارخانه با تأخیر زیر ۵۰ میلی‌ثانیه',
+    deployment_en: 'Sub-50ms Edge Compute Gateway on Factory Floor',
+    recommended_slug: 'vira-autoguard-industrial',
+    recommended_name_fa: 'ویرا اتوگارد صنعتی (VIRA AutoGuard AI)',
+    recommended_name_en: 'VIRA AutoGuard AI',
+    product_url: '/products/vira-autoguard-industrial',
+    product_cta_fa: 'مشاهده جزئیات',
+    product_cta_en: 'View details',
+    consultation_url_fa: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+      'مشاوره استقرار ویرا اتوگارد صنعتی (VIRA AutoGuard AI)'
+    )}`,
+    consultation_url_en: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+      'Consultation: VIRA AutoGuard AI'
+    )}`,
+    consultation_cta_fa: 'درخواست مشاوره',
+    consultation_cta_en: 'Request consultation',
+    icon_name: 'Factory',
+    sort_order: 2,
+    is_active: true,
+  },
+  {
+    slug: 'enterprise',
+    label_fa: 'شرکت‌های بزرگ و هلدینگ‌ها',
+    label_en: 'Enterprises & Holdings',
+    architecture_fa:
+      'هوش تجاری محاوره‌ای فارسی برای مدیران ارشد + اتوماسیون هوشمند تیکتینگ و تحلیل عملکرد واحدها.',
+    architecture_en:
+      'Conversational Persian Executive BI + Automated Multi-Department Workflow Copilot.',
+    impact_fa: 'گزارش‌گیری لحظه‌ای مدیریتی از پایگاه‌های داده جزیره‌ای',
+    impact_en: 'Real-time executive analytics across siloed SQL databases',
+    deployment_fa: 'ابر خصوصی سازمانی با کنترل دسترسی نقش‌محور (RBAC)',
+    deployment_en: 'Private Enterprise Cloud with Active Directory RBAC',
+    recommended_slug: 'vira-corpinsight-bi',
+    recommended_name_fa: 'ویرا کورپ‌اینسایت (VIRA CorpInsight BI)',
+    recommended_name_en: 'VIRA CorpInsight BI',
+    product_url: '/products/vira-corpinsight-bi',
+    product_cta_fa: 'مشاهده جزئیات',
+    product_cta_en: 'View details',
+    consultation_url_fa: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+      'مشاوره استقرار ویرا کورپ‌اینسایت (VIRA CorpInsight BI)'
+    )}`,
+    consultation_url_en: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+      'Consultation: VIRA CorpInsight BI'
+    )}`,
+    consultation_cta_fa: 'درخواست مشاوره',
+    consultation_cta_en: 'Request consultation',
+    icon_name: 'Cpu',
+    sort_order: 3,
+    is_active: true,
+  },
+  {
+    slug: 'infrastructure',
+    label_fa: 'مراکز داده و امنیت شبکه',
+    label_en: 'Data Centers & Network Ops',
+    architecture_fa:
+      'پایش هوشمند ترافیک شبکه (AIOps) به همراه درگاه متمرکز حاکمیت، ممیزی و فیلتر داده‌های حساس مدل‌های زبانی.',
+    architecture_en:
+      'AIOps Network Observability paired with Centralized LLM Governance & PII Redaction Gateway.',
+    impact_fa: '۹۰٪ کاهش هشدارهای کاذب شبکه و ممیزی کامل ترافیک هوش مصنوعی',
+    impact_en: '90% reduction in alert fatigue + full AI audit trail',
+    deployment_fa: 'کلاستر زیرساخت مرکزی با لاگ ممیزی استاندارد امنیتی',
+    deployment_en: 'High-Availability Core Cluster with Security Audit Logs',
+    recommended_slug: 'vira-coreops-llm-gateway',
+    recommended_name_fa: 'ویرا کورآپس (VIRA CoreOps Gateway)',
+    recommended_name_en: 'VIRA CoreOps Gateway',
+    product_url: '/products/vira-coreops-llm-gateway',
+    product_cta_fa: 'مشاهده جزئیات',
+    product_cta_en: 'View details',
+    consultation_url_fa: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+      'مشاوره استقرار ویرا کورآپس (VIRA CoreOps Gateway)'
+    )}`,
+    consultation_url_en: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+      'Consultation: VIRA CoreOps Gateway'
+    )}`,
+    consultation_cta_fa: 'درخواست مشاوره',
+    consultation_cta_en: 'Request consultation',
+    icon_name: 'Shield',
+    sort_order: 4,
+    is_active: true,
+  },
+];
 
 const INITIAL_BANNERS = [
   {
@@ -1261,6 +1385,16 @@ function seedDatabase() {
     logger.info(
       { count: insertedContents },
       'Seeded missing dynamic site contents'
+    );
+  }
+
+  const insertedLiveSectors = liveInteractionSectorRepository.seedInitial(
+    INITIAL_LIVE_INTERACTION_SECTORS
+  );
+  if (insertedLiveSectors > 0) {
+    logger.info(
+      { count: insertedLiveSectors },
+      'Seeded initial editable live interaction sectors'
     );
   }
 

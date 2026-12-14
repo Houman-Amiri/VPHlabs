@@ -1,108 +1,130 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Building2, Cpu, Factory, Shield } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  BriefcaseBusiness,
+  Cpu,
+  Database,
+  Factory,
+  Landmark,
+  Layers,
+  Network,
+  Settings,
+  Shield,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { trackEvent } from '../../lib/analytics';
+import apiClient from '../../lib/axios';
 import { SandboxedHtmlFrame } from '../common/SandboxedHtmlFrame';
 import { useSiteStore } from '../../store/useSiteStore';
+import type { ApiSuccessResponse, LiveInteractionSector } from '../../types';
 
-interface SectorBlueprint {
-  id: string;
-  labelFa: string;
-  labelEn: string;
-  icon: typeof Building2;
-  architectureFa: string;
-  architectureEn: string;
-  impactFa: string;
-  impactEn: string;
-  deploymentFa: string;
-  deploymentEn: string;
-  recommendedSlug: string;
-  recommendedNameFa: string;
-  recommendedNameEn: string;
+const SECTOR_ICONS = {
+  Building2,
+  Factory,
+  Cpu,
+  Shield,
+  Landmark,
+  Network,
+  Database,
+  BriefcaseBusiness,
+  Layers,
+  Settings,
+};
+
+function getFallbackProductUrl(sector: LiveInteractionSector) {
+  return sector.recommended_slug
+    ? `/products/${sector.recommended_slug}`
+    : '/products';
 }
 
-const BLUEPRINTS: SectorBlueprint[] = [
-  {
-    id: 'government',
-    labelFa: 'ادارات، سازمان‌ها و بانک‌ها',
-    labelEn: 'Government Offices & Banking',
-    icon: Building2,
-    architectureFa:
-      'استقرار بومی سامانه جستجوی معنایی اسناد (RAG فارسی) + دستیار هوشمند پاسخگویی ارباب‌رجوع روی شبکه داخلی ایزوله.',
-    architectureEn:
-      'Air-gapped On-Premise Persian RAG Document Intelligence + Citizen Helpdesk Copilot inside private VLANs.',
-    impactFa: '۷۰٪ کاهش زمان پاسخگویی به استعلامات و مکاتبات اداری',
-    impactEn: '70% faster administrative & regulatory document retrieval',
-    deploymentFa: 'سرور داخلی سازمان (On-Premise) — بدون خروج داده',
-    deploymentEn: '100% On-Premise Sovereign Deployment',
-    recommendedSlug: 'vira-docmind-ai',
-    recommendedNameFa: 'ویرا داک‌مایند (VIRA DocMind AI)',
-    recommendedNameEn: 'VIRA DocMind AI',
-  },
-  {
-    id: 'industrial',
-    labelFa: 'صنایع، کارخانجات و انرژی',
-    labelEn: 'Manufacturing & Industrial Plants',
-    icon: Factory,
-    architectureFa:
-      'اتصال امن پروتکل‌های PLC/SCADA به موتور تشخیص ناهنجاری سری‌زمانی در لبه (Edge AI) جهت نگهداری پیش‌بینانه خطوط تولید.',
-    architectureEn:
-      'Non-intrusive OPC-UA/Modbus sensor ingestion with Edge AI anomaly detection for predictive maintenance.',
-    impactFa: '۴۵٪ کاهش توقفات اضطراری و هزینه‌های تعمیرات ناگهانی',
-    impactEn: '45% reduction in unplanned line downtime',
-    deploymentFa: 'پردازش لبه در سایت کارخانه با تأخیر زیر ۵۰ میلی‌ثانیه',
-    deploymentEn: 'Sub-50ms Edge Compute Gateway on Factory Floor',
-    recommendedSlug: 'vira-autoguard-industrial',
-    recommendedNameFa: 'ویرا اتوگارد صنعتی (VIRA AutoGuard AI)',
-    recommendedNameEn: 'VIRA AutoGuard AI',
-  },
-  {
-    id: 'enterprise',
-    labelFa: 'شرکت‌های بزرگ و هلدینگ‌ها',
-    labelEn: 'Enterprises & Holdings',
-    icon: Cpu,
-    architectureFa:
-      'هوش تجاری محاوره‌ای فارسی برای مدیران ارشد + اتوماسیون هوشمند تیکتینگ و تحلیل عملکرد واحدها.',
-    architectureEn:
-      'Conversational Persian Executive BI + Automated Multi-Department Workflow Copilot.',
-    impactFa: 'گزارش‌گیری لحظه‌ای مدیریتی از پایگاه‌های داده جزیره‌ای',
-    impactEn: 'Real-time executive analytics across siloed SQL databases',
-    deploymentFa: 'ابر خصوصی سازمانی با کنترل دسترسی نقش‌محور (RBAC)',
-    deploymentEn: 'Private Enterprise Cloud with Active Directory RBAC',
-    recommendedSlug: 'vira-corpinsight-bi',
-    recommendedNameFa: 'ویرا کورپ‌اینسایت (VIRA CorpInsight BI)',
-    recommendedNameEn: 'VIRA CorpInsight BI',
-  },
-  {
-    id: 'infrastructure',
-    labelFa: 'مراکز داده و امنیت شبکه',
-    labelEn: 'Data Centers & Network Ops',
-    icon: Shield,
-    architectureFa:
-      'پایش هوشمند ترافیک شبکه (AIOps) به همراه درگاه متمرکز حاکمیت، ممیزی و فیلتر داده‌های حساس مدل‌های زبانی.',
-    architectureEn:
-      'AIOps Network Observability paired with Centralized LLM Governance & PII Redaction Gateway.',
-    impactFa: '۹۰٪ کاهش هشدارهای کاذب شبکه و ممیزی کامل ترافیک هوش مصنوعی',
-    impactEn: '90% reduction in alert fatigue + full AI audit trail',
-    deploymentFa: 'کلاستر زیرساخت مرکزی با لاگ ممیزی استاندارد امنیتی',
-    deploymentEn: 'High-Availability Core Cluster with Security Audit Logs',
-    recommendedSlug: 'vira-coreops-llm-gateway',
-    recommendedNameFa: 'ویرا کورآپس (VIRA CoreOps Gateway)',
-    recommendedNameEn: 'VIRA CoreOps Gateway',
-  },
-];
+function getConsultationUrl(sector: LiveInteractionSector, isFa: boolean) {
+  const savedUrl = isFa
+    ? sector.consultation_url_fa
+    : sector.consultation_url_en;
+  if (savedUrl) return savedUrl;
+
+  const productName = isFa
+    ? sector.recommended_name_fa || sector.label_fa
+    : sector.recommended_name_en || sector.label_en;
+  const subject = isFa
+    ? `مشاوره استقرار ${productName}`
+    : `Consultation: ${productName}`;
+  return `/contact?department=ai-consulting&subject=${encodeURIComponent(subject)}`;
+}
 
 export function LiveSolutionMatcher() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const isFa = lang.startsWith('fa');
   const getText = useSiteStore((s) => s.getText);
-  const liveInteraction = useSiteStore((s) => s.liveInteraction);
-  const [selectedId, setSelectedId] = useState<string>('government');
+  const sectors = useSiteStore((s) => s.liveInteractionSectors);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
+  const activeSectors = sectors.filter((sector) => sector.is_active);
   const active =
-    BLUEPRINTS.find((b) => b.id === selectedId) || BLUEPRINTS[0];
+    activeSectors.find((sector) => sector.id === selectedId) || activeSectors[0];
+  const [sectorHtmlById, setSectorHtmlById] = useState<Record<number, string>>({});
+  const [loadingHtmlId, setLoadingHtmlId] = useState<number | null>(null);
+  const [htmlErrors, setHtmlErrors] = useState<Record<number, string>>({});
+  const [htmlRetryCount, setHtmlRetryCount] = useState(0);
+  const activeHtml = active
+    ? active.html_content || sectorHtmlById[active.id] || ''
+    : '';
+
+  useEffect(() => {
+    if (
+      !active ||
+      !active.has_html ||
+      active.html_content ||
+      sectorHtmlById[active.id] !== undefined
+    ) {
+      return;
+    }
+
+    const activeSectorId = active.id;
+    let cancelled = false;
+    setLoadingHtmlId(activeSectorId);
+    setHtmlErrors((previous) => ({ ...previous, [activeSectorId]: '' }));
+
+    apiClient
+      .get<ApiSuccessResponse<{ html_content: string }>>(
+        `/content/live-interaction/sectors/${activeSectorId}/html`,
+        { timeout: 0 }
+      )
+      .then((response) => {
+        if (!cancelled) {
+          setSectorHtmlById((previous) => ({
+            ...previous,
+            [activeSectorId]: response.data.data.html_content,
+          }));
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setHtmlErrors((previous) => ({
+            ...previous,
+            [activeSectorId]:
+              error instanceof Error ? error.message : 'دریافت پیش‌نمایش HTML ناموفق بود.',
+          }));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHtmlId(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    active?.id,
+    active?.has_html,
+    active?.html_content,
+    sectorHtmlById,
+    htmlRetryCount,
+  ]);
 
   const matcherBadge = getText('home.matcher_badge', lang, t('home.matcherBadge'));
   const matcherTitle = getText('home.matcher_title', lang, t('home.matcherTitle'));
@@ -127,36 +149,24 @@ export function LiveSolutionMatcher() {
         </p>
       </div>
 
-      {liveInteraction?.html_content?.trim() ? (
-        <div className="live-interaction-embed">
-          <SandboxedHtmlFrame
-            className="live-interaction-embed-frame"
-            title={isFa ? 'نمونه تعامل زنده سازمانی' : 'Live enterprise interaction demo'}
-            html={liveInteraction.html_content}
-            initialHeight={420}
-            maxHeight={1400}
-          />
-        </div>
-      ) : (
+      {activeSectors.length > 0 ? (
         <>
-          <div
-            role="tablist"
-            aria-label={matcherTitle}
-            className="matcher-tabs"
-          >
-            {BLUEPRINTS.map((item) => {
-              const Icon = item.icon;
-              const isSelected = item.id === active.id;
+          <div role="tablist" aria-label={matcherTitle} className="matcher-tabs">
+            {activeSectors.map((sector) => {
+              const Icon = SECTOR_ICONS[sector.icon_name as keyof typeof SECTOR_ICONS] || Building2;
+              const isSelected = sector.id === active?.id;
               return (
                 <button
-                  key={item.id}
+                  key={sector.id}
+                  id={`solution-matcher-tab-${sector.id}`}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
+                  aria-controls={`solution-matcher-panel-${sector.id}`}
                   className="matcher-tab-btn"
                   onClick={() => {
-                    setSelectedId(item.id);
-                    trackEvent('solution_matcher_select', { sector: item.id });
+                    setSelectedId(sector.id);
+                    trackEvent('solution_matcher_select', { sector: sector.slug });
                   }}
                   style={{
                     background: isSelected ? 'var(--bg-subtle)' : 'var(--bg-elevated)',
@@ -166,93 +176,135 @@ export function LiveSolutionMatcher() {
                     }`,
                   }}
                 >
-                  <Icon size={19} />
-                  <span>{isFa ? item.labelFa : item.labelEn}</span>
+                  <Icon size={19} aria-hidden="true" />
+                  <span>{isFa ? sector.label_fa : sector.label_en || sector.label_fa}</span>
                 </button>
               );
             })}
           </div>
 
-          <div role="tabpanel" className="matcher-panel">
-            <div className="grid-2" style={{ alignItems: 'center' }}>
-              <div>
-                <div
-                  style={{
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    color: 'var(--accent-primary)',
-                    marginBottom: '0.4rem',
-                  }}
-                >
-                  {isFa ? 'معماری پیشنهادی ویرا پردازش هومان' : 'Recommended VPH Architecture'}
-                </div>
-                <p style={{ margin: '0 0 1rem', fontSize: '0.98rem', fontWeight: 500 }}>
-                  {isFa ? active.architectureFa : active.architectureEn}
-                </p>
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.45rem',
-                    fontSize: '0.88rem',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  <div>
-                    <strong style={{ color: 'var(--accent-emerald)' }}>
-                      {isFa ? 'دستاورد کلیدی:' : 'Expected Impact:'}
-                    </strong>{' '}
-                    {isFa ? active.impactFa : active.impactEn}
-                  </div>
-                  <div>
-                    <strong style={{ color: 'var(--text-primary)' }}>
-                      {isFa ? 'الگوی استقرار:' : 'Deployment Model:'}
-                    </strong>{' '}
-                    {isFa ? active.deploymentFa : active.deploymentEn}
-                  </div>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: '0.85rem',
-                  padding: '1.15rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.85rem',
-                }}
-              >
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                  {isFa ? 'محصول پیشنهادی مرتبط' : 'Recommended Flagship Product'}
-                </div>
-                <div style={{ fontSize: '1.06rem', fontWeight: 700 }}>
-                  {isFa ? active.recommendedNameFa : active.recommendedNameEn}
-                </div>
-                <div className="cta-actions">
-                  <Link
-                    to={`/products/${active.recommendedSlug}`}
-                    className="btn btn-primary"
-                  >
-                    <span>{t('products.viewDetails')}</span>
-                    {isFa ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
-                  </Link>
-                  <Link
-                    to={`/contact?department=ai-consulting&subject=${encodeURIComponent(
+          {active && (
+            <div
+              role="tabpanel"
+              id={`solution-matcher-panel-${active.id}`}
+              aria-labelledby={`solution-matcher-tab-${active.id}`}
+              className="matcher-panel"
+            >
+              {activeHtml.trim() && (
+                <div className="live-interaction-embed live-interaction-sector-embed">
+                  <SandboxedHtmlFrame
+                    className="live-interaction-embed-frame"
+                    title={
                       isFa
-                        ? `مشاوره استقرار ${active.recommendedNameFa}`
-                        : `Consultation: ${active.recommendedNameEn}`
-                    )}`}
-                    className="btn btn-secondary"
+                        ? `پیش‌نمایش تعاملی ${active.label_fa}`
+                        : `${active.label_en || active.label_fa} interactive preview`
+                    }
+                    html={activeHtml}
+                    initialHeight={360}
+                    maxHeight={1400}
+                  />
+                </div>
+              )}
+              {active.has_html && !activeHtml && (
+                <div className="live-interaction-html-status" role="status">
+                  {loadingHtmlId === active.id ? (
+                    isFa ? 'در حال دریافت پیش‌نمایش تعاملی...' : 'Loading interactive preview...'
+                  ) : htmlErrors[active.id] ? (
+                    <>
+                      <span>{htmlErrors[active.id]}</span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => setHtmlRetryCount((count) => count + 1)}
+                      >
+                        {isFa ? 'تلاش دوباره' : 'Retry'}
+                      </button>
+                    </>
+                  ) : (
+                    isFa ? 'پیش‌نمایش در دسترس نیست.' : 'Preview is unavailable.'
+                  )}
+                </div>
+              )}
+
+              <div className="grid-2 matcher-sector-content" style={{ alignItems: 'center' }}>
+                <div>
+                  <div
+                    style={{
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      color: 'var(--accent-primary)',
+                      marginBottom: '0.4rem',
+                    }}
                   >
-                    {t('home.requestConsult')}
-                  </Link>
+                    {isFa ? 'معماری پیشنهادی ویرا پردازش هومان' : 'Recommended VPH Architecture'}
+                  </div>
+                  <p style={{ margin: '0 0 1rem', fontSize: '0.98rem', fontWeight: 500 }}>
+                    {isFa
+                      ? active.architecture_fa
+                      : active.architecture_en || active.architecture_fa}
+                  </p>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.45rem',
+                      fontSize: '0.88rem',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <div>
+                      <strong style={{ color: 'var(--accent-emerald)' }}>
+                        {isFa ? 'دستاورد کلیدی:' : 'Expected Impact:'}
+                      </strong>{' '}
+                      {isFa ? active.impact_fa : active.impact_en || active.impact_fa}
+                    </div>
+                    <div>
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        {isFa ? 'الگوی استقرار:' : 'Deployment Model:'}
+                      </strong>{' '}
+                      {isFa
+                        ? active.deployment_fa
+                        : active.deployment_en || active.deployment_fa}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="matcher-product-card">
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                    {isFa ? 'محصول پیشنهادی مرتبط' : 'Recommended Flagship Product'}
+                  </div>
+                  <div style={{ fontSize: '1.06rem', fontWeight: 700 }}>
+                    {isFa
+                      ? active.recommended_name_fa || active.recommended_name_en
+                      : active.recommended_name_en || active.recommended_name_fa}
+                  </div>
+                  <div className="cta-actions">
+                    <Link to={active.product_url || getFallbackProductUrl(active)} className="btn btn-primary">
+                      <span>
+                        {(isFa ? active.product_cta_fa : active.product_cta_en) ||
+                          t('products.viewDetails')}
+                      </span>
+                      {isFa ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+                    </Link>
+                    <Link
+                      to={getConsultationUrl(active, isFa)}
+                      className="btn btn-secondary"
+                    >
+                      {(isFa ? active.consultation_cta_fa : active.consultation_cta_en) ||
+                        t('home.requestConsult')}
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </>
+      ) : (
+        <div className="live-interaction-default-note" role="status">
+          {isFa
+            ? 'در حال حاضر حوزه فعالی برای نمایش تعریف نشده است.'
+            : 'No active sectors are currently configured for display.'}
+        </div>
       )}
     </div>
   );

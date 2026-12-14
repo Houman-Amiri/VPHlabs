@@ -5,6 +5,7 @@ import type {
   Banner,
   CourseItem,
   LiveInteractionDemo,
+  LiveInteractionSector,
   ServiceItem,
   SiteContentMap,
   TeamMember,
@@ -16,6 +17,7 @@ interface BootstrapPayload {
   services: ServiceItem[];
   teamMembers: TeamMember[];
   courses?: CourseItem[];
+  liveInteractionSectors?: LiveInteractionSector[];
   liveInteraction?: LiveInteractionDemo | null;
 }
 
@@ -25,6 +27,7 @@ interface SiteState {
   services: ServiceItem[];
   teamMembers: TeamMember[];
   courses: CourseItem[];
+  liveInteractionSectors: LiveInteractionSector[];
   liveInteraction: LiveInteractionDemo | null;
   isLoading: boolean;
   error: string | null;
@@ -39,6 +42,7 @@ export const useSiteStore = create<SiteState>((set, get) => ({
   services: [],
   teamMembers: [],
   courses: [],
+  liveInteractionSectors: [],
   liveInteraction: null,
   isLoading: false,
   error: null,
@@ -57,6 +61,7 @@ export const useSiteStore = create<SiteState>((set, get) => ({
         services: res.data.data.services || [],
         teamMembers: res.data.data.teamMembers || [],
         courses: res.data.data.courses || [],
+        liveInteractionSectors: res.data.data.liveInteractionSectors || [],
         liveInteraction: res.data.data.liveInteraction || null,
         isLoading: false,
         hasLoaded: true,

@@ -7,6 +7,14 @@ const liveInteractionRepository = {
     );
   },
 
+  findCurrentMetadata() {
+    return (
+      prepareStmt(
+        'SELECT id, file_name, size_bytes, updated_at FROM live_interactions WHERE id = 1'
+      ).get() || null
+    );
+  },
+
   save({ file_name, html_content, size_bytes }) {
     prepareStmt(`
       INSERT INTO live_interactions (id, file_name, html_content, size_bytes, updated_at)

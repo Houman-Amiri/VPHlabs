@@ -9,6 +9,13 @@ const liveInteractionController = {
     });
   }),
 
+  getCurrentMetadata: asyncHandler(async (_req, res) => {
+    res.status(200).json({
+      success: true,
+      data: liveInteractionRepository.findCurrentMetadata(),
+    });
+  }),
+
   save: asyncHandler(async (req, res) => {
     if (!req.file) {
       throw new AppError('فایل نمونه HTML انتخاب نشده است.', 400, 'NO_HTML_FILE');
