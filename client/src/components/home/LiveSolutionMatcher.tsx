@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Building2, Cpu, Factory, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { trackEvent } from '../../lib/analytics';
-import { createSandboxedHtmlDocument } from '../../lib/sandboxHtml';
+import { SandboxedHtmlFrame } from '../common/SandboxedHtmlFrame';
 import { useSiteStore } from '../../store/useSiteStore';
 
 interface SectorBlueprint {
@@ -129,13 +129,12 @@ export function LiveSolutionMatcher() {
 
       {liveInteraction?.html_content?.trim() ? (
         <div className="live-interaction-embed">
-          <iframe
+          <SandboxedHtmlFrame
             className="live-interaction-embed-frame"
             title={isFa ? 'نمونه تعامل زنده سازمانی' : 'Live enterprise interaction demo'}
-            srcDoc={createSandboxedHtmlDocument(liveInteraction.html_content)}
-            sandbox="allow-scripts"
-            referrerPolicy="no-referrer"
-            loading="lazy"
+            html={liveInteraction.html_content}
+            initialHeight={420}
+            maxHeight={1400}
           />
         </div>
       ) : (
