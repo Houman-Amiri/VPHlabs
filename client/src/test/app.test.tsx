@@ -1,10 +1,11 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '../i18n';
 import i18n from '../i18n';
 import { BannerCarousel } from '../components/home/BannerCarousel';
 import { LiveSolutionMatcher } from '../components/home/LiveSolutionMatcher';
+import { SandboxedHtmlFrame } from '../components/common/SandboxedHtmlFrame';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { AboutPage } from '../pages/AboutPage';
@@ -422,7 +423,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
       liveInteraction: {
         id: 1,
         file_name: 'sample.html',
-        html_content: '<!doctype html><html><head><title>Demo</title></head><body><button>تعامل</button><script>window.demo = true;</script></body></html>',
+        html_content: '<!doctype html><html><head><title>Demo</title><link rel="stylesheet" href="https://cdn.example/demo.css"></head><body><button>تعامل</button><script src="https://cdn.example/demo.js"></script><script>window.demo = true;</script></body></html>',
         size_bytes: 120,
         updated_at: '',
       },
@@ -437,9 +438,47 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     const frame = screen.getByTitle('نمونه تعامل زنده سازمانی');
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
     expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
-    expect(frame.getAttribute('srcdoc')).toContain("default-src 'none'");
+    expect(frame.getAttribute('srcdoc')).toContain("script-src 'unsafe-inline' 'unsafe-eval' https: http:");
+    expect(frame.getAttribute('srcdoc')).toContain('style-src \'unsafe-inline\' https: http:');
+    expect(frame.getAttribute('srcdoc')).toContain('https://cdn.example/demo.css');
+    expect(frame.getAttribute('srcdoc')).toContain('vph-live-interaction:resize');
     expect(frame.getAttribute('srcdoc')).toContain('window.demo = true');
     expect(screen.queryByRole('tablist')).toBeNull();
+  });
+
+  it('SandboxedHtmlFrame auto-sizes from its own iframe messages and clamps extreme heights', () => {
+    render(
+      <SandboxedHtmlFrame
+        html="<p>sample</p>"
+        title="Resizable sample"
+        className="test-html-frame"
+        initialHeight={300}
+        maxHeight={800}
+      />
+    );
+
+    const frame = screen.getByTitle('Resizable sample') as HTMLIFrameElement;
+    expect(frame.style.height).toBe('300px');
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: 'vph-live-interaction:resize', height: 640 },
+          source: frame.contentWindow,
+        })
+      );
+    });
+    expect(frame.style.height).toBe('640px');
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: 'vph-live-interaction:resize', height: 9999 },
+          source: frame.contentWindow,
+        })
+      );
+    });
+    expect(frame.style.height).toBe('800px');
   });
 
   it('TrainingPage toggles syllabus dropdown, activates Register upon selecting حضوری/آنلاین tag, and redirects to ContactPage with disabled submit until info is entered', () => {

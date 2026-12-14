@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent as ReactDragEvent } from 'react';
 import { Code2, RotateCcw, Save, ShieldCheck, Upload } from 'lucide-react';
 import apiClient from '../../lib/axios';
-import { createSandboxedHtmlDocument } from '../../lib/sandboxHtml';
 import { useSiteStore } from '../../store/useSiteStore';
 import { useToastStore } from '../../store/useToastStore';
 import { LoadingState } from '../../components/common/UiStates';
 import { SeoHead } from '../../components/common/SeoHead';
+import { SandboxedHtmlFrame } from '../../components/common/SandboxedHtmlFrame';
 import type {
   ApiSuccessResponse,
   LiveInteractionDemo,
@@ -373,7 +373,7 @@ export function AdminLiveInteractionPage() {
               )}
             </div>
             <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
-              برای این بخش سقف حجمی ثابتی در برنامه اعمال نمی‌شود؛ محدودیت‌های زیرساخت سرور ممکن است برقرار باشند. برای نمونه مستقل، CSS و JavaScript را داخل HTML قرار دهید.
+              سقف حجمی ثابتی در برنامه اعمال نمی‌شود؛ محدودیت زیرساخت سرور ممکن است برقرار باشد. منابع HTTPS/HTTP پشتیبانی می‌شوند؛ مسیرهای نسبی باید در خود HTML تعبیه شوند یا به نشانی کامل تبدیل شوند.
             </p>
             <div className="live-interaction-admin-actions">
               <button
@@ -411,12 +411,13 @@ export function AdminLiveInteractionPage() {
                 {selectedFile && <span>{formatFileSize(selectedFile.size)}</span>}
                 {!selectedFile && currentDemo && <span>{formatFileSize(currentDemo.size_bytes)}</span>}
               </div>
-              <iframe
+              <SandboxedHtmlFrame
                 className="live-interaction-admin-frame"
                 title="پیش‌نمایش نمونه HTML تعامل زنده"
-                srcDoc={createSandboxedHtmlDocument(previewHtml)}
-                sandbox="allow-scripts"
-                referrerPolicy="no-referrer"
+                html={previewHtml}
+                initialHeight={300}
+                maxHeight={1000}
+                loading="eager"
               />
             </div>
           ) : (
