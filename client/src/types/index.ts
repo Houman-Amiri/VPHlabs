@@ -168,6 +168,43 @@ export interface LiveInteractionDemo {
   updated_at: string;
 }
 
+export type LiveInteractionDemoMetadata = Pick<
+  LiveInteractionDemo,
+  'id' | 'file_name' | 'size_bytes' | 'updated_at'
+>;
+
+export interface LiveInteractionSector {
+  id: number;
+  slug: string;
+  label_fa: string;
+  label_en: string;
+  architecture_fa: string;
+  architecture_en: string;
+  impact_fa: string;
+  impact_en: string;
+  deployment_fa: string;
+  deployment_en: string;
+  recommended_slug: string;
+  recommended_name_fa: string;
+  recommended_name_en: string;
+  product_url: string;
+  product_cta_fa: string;
+  product_cta_en: string;
+  consultation_url_fa: string;
+  consultation_url_en: string;
+  consultation_cta_fa: string;
+  consultation_cta_en: string;
+  icon_name: string;
+  sort_order: number;
+  is_active: boolean;
+  has_html: boolean;
+  html_content?: string | null;
+  file_name: string | null;
+  size_bytes: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface SiteContentItem {
   id: number;
   content_key: string;

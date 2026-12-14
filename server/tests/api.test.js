@@ -32,7 +32,7 @@ let viewerToken;
 
 test.before(() => {
   const mig = runMigrations();
-  assert.equal(mig.total, 7);
+  assert.equal(mig.total, 8);
   seedDatabase();
   app = createApp();
 
@@ -83,7 +83,7 @@ test('Architecture Guardrail: Controllers never import db.js or better-sqlite3 d
 test('Migration Runner: Idempotent re-run applies 0 duplicate migrations', () => {
   const secondRun = runMigrations();
   assert.equal(secondRun.applied.length, 0);
-  assert.equal(secondRun.total, 7);
+  assert.equal(secondRun.total, 8);
 });
 
 test('Seed Admin Sync: Re-syncs stale persistent-disk admin username & password on startup', () => {
@@ -131,9 +131,9 @@ test('GET /api/health returns database connection & applied migrations status', 
   assert.equal(res.body.success, true);
   assert.equal(res.body.data.status, 'ok');
   assert.equal(res.body.data.database, 'connected');
-  assert.equal(res.body.data.migrationsCount, 7);
+  assert.equal(res.body.data.migrationsCount, 8);
   assert.equal(res.body.data.adminReady, true);
-  assert.equal(res.body.data.build, '2026.10.28-r11');
+  assert.equal(res.body.data.build, '2026.10.28-r12');
 });
 
 test('GET /api/content/bootstrap returns charter services, charter banners, team members, courses & updated contact info', async () => {
@@ -153,6 +153,15 @@ test('GET /api/content/bootstrap returns charter services, charter banners, team
     res.body.data.contents['contact.address_fa'].fa.includes('خیابان سعدی')
   );
   assert.equal(res.body.data.liveInteraction, null);
+  assert.equal(res.body.data.liveInteractionSectors.length, 4);
+  assert.equal(
+    res.body.data.liveInteractionSectors[0].slug,
+    'government'
+  );
+  assert.equal(
+    res.body.data.liveInteractionSectors[0].label_fa,
+    'ادارات، سازمان‌ها و بانک‌ها'
+  );
 });
 
 test('Live Interaction HTML: admin upload accepts files larger than the former cap and can restore the default matcher', async () => {
@@ -194,7 +203,8 @@ test('Live Interaction HTML: admin upload accepts files larger than the former c
   assert.equal(uploaded.body.data.size_bytes, Buffer.byteLength(demoHtml));
 
   const bootstrap = await request(app).get('/api/content/bootstrap').expect(200);
-  assert.equal(bootstrap.body.data.liveInteraction.html_content, demoHtml);
+  assert.equal(bootstrap.body.data.liveInteraction, null);
+  assert.equal(bootstrap.body.data.liveInteractionSectors.length, 4);
 
   await request(app)
     .post(endpoint)
@@ -230,6 +240,160 @@ test('Live Interaction HTML: admin upload accepts files larger than the former c
 
   const restored = await request(app).get(endpoint).expect(200);
   assert.equal(restored.body.data, null);
+});
+
+test('Live Interaction Sectors: bilingual sector CRUD, safe links, and HTML previews stay independent', async () => {
+  const endpoint = '/api/content/live-interaction/sectors';
+  const publicList = await request(app).get(endpoint).expect(200);
+  assert.equal(publicList.body.data.length, 4);
+  assert.equal(publicList.body.data[0].slug, 'government');
+  assert.equal(publicList.body.data[0].has_html, false);
+  assert.equal(publicList.body.data[0].html_content, undefined);
+
+  await request(app).get(`${endpoint}/admin`).expect(401);
+  await request(app)
+    .get(`${endpoint}/admin`)
+    .set('Authorization', `Bearer ${viewerToken}`)
+    .expect(403);
+
+  const adminList = await request(app)
+    .get(`${endpoint}/admin`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200);
+  const government = adminList.body.data.find((sector) => sector.slug === 'government');
+  assert.ok(government);
+  assert.equal(government.label_fa, 'ادارات، سازمان‌ها و بانک‌ها');
+  assert.equal(government.label_en, 'Government Offices & Banking');
+
+  const updated = await request(app)
+    .put(`${endpoint}/${government.id}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      impact_en: 'Faster, audited government document workflows',
+      product_url: '/products/vira-docmind-ai?source=matcher',
+      consultation_cta_fa: 'گفت‌وگو با کارشناس',
+    })
+    .expect(200);
+  assert.equal(updated.body.data.impact_en, 'Faster, audited government document workflows');
+  assert.equal(updated.body.data.product_url, '/products/vira-docmind-ai?source=matcher');
+  assert.equal(updated.body.data.consultation_cta_fa, 'گفت‌وگو با کارشناس');
+
+  await request(app)
+    .put(`${endpoint}/${government.id}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ product_url: 'javascript:alert(1)' })
+    .expect(400);
+
+  const created = await request(app)
+    .post(endpoint)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      slug: 'test-sector',
+      label_fa: 'حوزه آزمایشی',
+      label_en: 'Test sector',
+      architecture_fa: 'معماری آزمایشی مستقل',
+      product_url: '/products',
+      sort_order: 20,
+    })
+    .expect(201);
+  const testSectorId = created.body.data.id;
+
+  const html = '<!doctype html><html><body><button>پیش‌نمایش دولتی</button></body></html>';
+  const uploadedGovernment = await request(app)
+    .post(`${endpoint}/${government.id}/html`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('html', Buffer.from(html), {
+      filename: 'government-preview.html',
+      contentType: 'text/html',
+    })
+    .expect(201);
+  assert.equal(uploadedGovernment.body.data.html_content, html);
+
+  const testHtml = '<!doctype html><p>پیش‌نمایش آزمایشی مستقل</p>';
+  await request(app)
+    .post(`${endpoint}/${testSectorId}/html`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('html', Buffer.from(testHtml), {
+      filename: 'test-preview.html',
+      contentType: 'text/html',
+    })
+    .expect(201);
+
+  const withPreviews = await request(app).get(endpoint).expect(200);
+  const publicGovernment = withPreviews.body.data.find((sector) => sector.id === government.id);
+  const publicTestSector = withPreviews.body.data.find((sector) => sector.id === testSectorId);
+  assert.equal(publicGovernment.has_html, true);
+  assert.equal(publicTestSector.has_html, true);
+  assert.equal(publicGovernment.html_content, undefined);
+  assert.equal(publicTestSector.html_content, undefined);
+
+  await request(app)
+    .get(`${endpoint}/${government.id}/html`)
+    .expect(200)
+    .then((res) => {
+      assert.equal(res.body.data.html_content, html);
+      assert.equal(res.body.data.file_name, 'government-preview.html');
+    });
+  await request(app)
+    .get(`${endpoint}/admin/${government.id}/html`)
+    .set('Authorization', `Bearer ${viewerToken}`)
+    .expect(403);
+  await request(app)
+    .get(`${endpoint}/admin/${government.id}/html`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200)
+    .then((res) => assert.equal(res.body.data.html_content, html));
+
+  await request(app)
+    .delete(`${endpoint}/${government.id}/html`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200);
+  const afterOneRemoval = await request(app).get(endpoint).expect(200);
+  assert.equal(
+    afterOneRemoval.body.data.find((sector) => sector.id === government.id).has_html,
+    false
+  );
+  assert.equal(
+    afterOneRemoval.body.data.find((sector) => sector.id === testSectorId).has_html,
+    true
+  );
+  await request(app).get(`${endpoint}/${government.id}/html`).expect(404);
+  await request(app)
+    .get(`${endpoint}/${testSectorId}/html`)
+    .expect(200)
+    .then((res) => assert.equal(res.body.data.html_content, testHtml));
+
+  await request(app)
+    .delete(`${endpoint}/${testSectorId}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200);
+  const afterDelete = await request(app).get(endpoint).expect(200);
+  assert.equal(afterDelete.body.data.some((sector) => sector.id === testSectorId), false);
+
+  // Startup seeding must not overwrite admin-authored data or recreate deleted rows.
+  seedDatabase();
+  const afterReseed = await request(app)
+    .get(`${endpoint}/admin`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200);
+  assert.equal(afterReseed.body.data.length, 4);
+  assert.equal(
+    afterReseed.body.data.find((sector) => sector.id === government.id).impact_en,
+    'Faster, audited government document workflows'
+  );
+
+  for (const sector of afterReseed.body.data) {
+    await request(app)
+      .delete(`${endpoint}/${sector.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+  }
+  seedDatabase();
+  const afterDeletingAll = await request(app)
+    .get(`${endpoint}/admin`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200);
+  assert.equal(afterDeletingAll.body.data.length, 0);
 });
 
 test('Team CRUD & Bearer-first Auth: Admin can manage colleagues with LinkedIn & Instagram even if stale cookie exists', async () => {

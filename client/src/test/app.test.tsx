@@ -20,7 +20,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useSiteStore } from '../store/useSiteStore';
 import apiClient from '../lib/axios';
 import { contactFormSchema } from '../schemas/forms';
-import type { Banner } from '../types';
+import type { Banner, LiveInteractionSector } from '../types';
 
 const SAMPLE_BANNERS: Banner[] = [
   {
@@ -57,6 +57,72 @@ const SAMPLE_BANNERS: Banner[] = [
     created_at: '',
     updated_at: '',
   },
+];
+
+function makeLiveSector(
+  overrides: Partial<LiveInteractionSector> = {}
+): LiveInteractionSector {
+  return {
+    id: 1,
+    slug: 'government',
+    label_fa: 'ادارات، سازمان‌ها و بانک‌ها',
+    label_en: 'Government Offices & Banking',
+    architecture_fa: 'معماری پیشنهادی بخش دولتی',
+    architecture_en: 'Recommended government architecture',
+    impact_fa: 'کاهش زمان پاسخگویی اداری',
+    impact_en: 'Faster administrative response',
+    deployment_fa: 'استقرار داخلی',
+    deployment_en: 'On-premise deployment',
+    recommended_slug: 'vira-docmind-ai',
+    recommended_name_fa: 'ویرا داک‌مایند',
+    recommended_name_en: 'VIRA DocMind AI',
+    product_url: '/products/vira-docmind-ai',
+    product_cta_fa: 'مشاهده جزئیات',
+    product_cta_en: 'View details',
+    consultation_url_fa: '/contact?department=ai-consulting',
+    consultation_url_en: '/contact?department=ai-consulting',
+    consultation_cta_fa: 'درخواست مشاوره',
+    consultation_cta_en: 'Request consultation',
+    icon_name: 'Building2',
+    sort_order: 1,
+    is_active: true,
+    html_content: null,
+    file_name: null,
+    size_bytes: null,
+    created_at: '',
+    updated_at: '',
+    ...overrides,
+    has_html: overrides.has_html ?? Boolean(overrides.html_content),
+  };
+}
+
+const SAMPLE_LIVE_SECTORS: LiveInteractionSector[] = [
+  makeLiveSector(),
+  makeLiveSector({
+    id: 2,
+    slug: 'industrial',
+    label_fa: 'صنایع، کارخانجات و انرژی',
+    label_en: 'Manufacturing & Industrial Plants',
+    architecture_fa: 'معماری اختصاصی صنایع',
+    icon_name: 'Factory',
+    sort_order: 2,
+  }),
+  makeLiveSector({
+    id: 3,
+    slug: 'enterprise',
+    label_fa: 'شرکت‌های بزرگ و هلدینگ‌ها',
+    label_en: 'Enterprises & Holdings',
+    icon_name: 'Cpu',
+    sort_order: 3,
+  }),
+  makeLiveSector({
+    id: 4,
+    slug: 'infrastructure',
+    label_fa: 'مراکز داده و امنیت شبکه',
+    label_en: 'Data Centers & Network Ops',
+    icon_name: 'Shield',
+    sort_order: 4,
+  }),
 ];
 
 describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
@@ -373,6 +439,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     const getSpy = vi.spyOn(apiClient, 'get');
     getSpy
       .mockResolvedValueOnce({ data: { data: [] } } as never)
+      .mockResolvedValueOnce({ data: { data: [SAMPLE_LIVE_SECTORS[0]] } } as never)
       .mockResolvedValueOnce({ data: { data: null } } as never);
 
     try {
@@ -398,15 +465,67 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
         expect(screen.getByText(/large-demo\.html/)).toBeInTheDocument();
       });
       expect(
-        screen.getByRole('button', { name: 'بارگذاری و اعمال در سایت' })
+        screen.getByRole('button', { name: 'ذخیره HTML همین حوزه' })
       ).toBeEnabled();
     } finally {
       getSpy.mockRestore();
     }
   });
 
-  it('LiveSolutionMatcher keeps the existing interactive selector when no custom HTML has been uploaded', () => {
-    useSiteStore.setState({ liveInteraction: null });
+  it('AdminLiveInteractionPage loads each sector into its own bilingual editor and preview frame', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get');
+    const adminSectors = [
+      makeLiveSector({
+        html_content: '<p>government preview</p>',
+        file_name: 'government.html',
+        size_bytes: 25,
+      }),
+      makeLiveSector({
+        id: 2,
+        slug: 'industrial',
+        label_fa: 'صنایع، کارخانجات و انرژی',
+        label_en: 'Manufacturing & Industrial Plants',
+        architecture_fa: 'معماری اختصاصی صنایع',
+        icon_name: 'Factory',
+        sort_order: 2,
+        html_content: '<p>industrial preview</p>',
+        file_name: 'industrial.html',
+        size_bytes: 24,
+      }),
+    ];
+    getSpy
+      .mockResolvedValueOnce({ data: { data: [] } } as never)
+      .mockResolvedValueOnce({ data: { data: adminSectors } } as never)
+      .mockResolvedValueOnce({ data: { data: null } } as never);
+
+    try {
+      render(<AdminLiveInteractionPage />);
+      expect(await screen.findByLabelText('عنوان دکمه (فارسی)')).toHaveValue(
+        'ادارات، سازمان‌ها و بانک‌ها'
+      );
+      expect(screen.getByLabelText('Architecture (English)')).toHaveValue(
+        'Recommended government architecture'
+      );
+      expect(screen.getByTitle('پیش‌نمایش HTML حوزه ادارات، سازمان‌ها و بانک‌ها')).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /صنایع، کارخانجات و انرژی/i })
+      );
+      expect(await screen.findByLabelText('عنوان دکمه (فارسی)')).toHaveValue(
+        'صنایع، کارخانجات و انرژی'
+      );
+      expect(screen.getByTitle('پیش‌نمایش HTML حوزه صنایع، کارخانجات و انرژی')).toBeInTheDocument();
+      expect(screen.queryByTitle('پیش‌نمایش HTML حوزه ادارات، سازمان‌ها و بانک‌ها')).toBeNull();
+    } finally {
+      getSpy.mockRestore();
+    }
+  });
+
+  it('LiveSolutionMatcher renders editable sectors as tabs when no sector has custom HTML', () => {
+    useSiteStore.setState({
+      liveInteraction: null,
+      liveInteractionSectors: SAMPLE_LIVE_SECTORS,
+    });
     render(
       <MemoryRouter>
         <LiveSolutionMatcher />
@@ -414,19 +533,30 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     );
 
     expect(screen.getByRole('tablist')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.getByRole('tab', { name: /ادارات، سازمان‌ها و بانک‌ها/i })).toBeInTheDocument();
+    expect(screen.getByText('معماری پیشنهادی بخش دولتی')).toBeInTheDocument();
     expect(screen.queryByTitle('نمونه تعامل زنده سازمانی')).toBeNull();
   });
 
-  it('LiveSolutionMatcher embeds custom HTML in an isolated iframe with scripts sandboxed', () => {
+  it('LiveSolutionMatcher keeps the selector and embeds only the selected sector HTML in a sandboxed frame', () => {
+    const governmentHtml = '<!doctype html><html><head><title>Demo</title><link rel="stylesheet" href="https://cdn.example/demo.css"></head><body><button>تعامل</button><script src="https://cdn.example/demo.js"></script><script>window.demo = true;</script></body></html>';
     useSiteStore.setState({
       liveInteraction: {
         id: 1,
-        file_name: 'sample.html',
-        html_content: '<!doctype html><html><head><title>Demo</title><link rel="stylesheet" href="https://cdn.example/demo.css"></head><body><button>تعامل</button><script src="https://cdn.example/demo.js"></script><script>window.demo = true;</script></body></html>',
-        size_bytes: 120,
+        file_name: 'legacy-global.html',
+        html_content: '<p>legacy global html must not replace the matcher</p>',
+        size_bytes: 20,
         updated_at: '',
       },
+      liveInteractionSectors: [
+        makeLiveSector({
+          html_content: governmentHtml,
+          file_name: 'government.html',
+          size_bytes: 120,
+        }),
+        ...SAMPLE_LIVE_SECTORS.slice(1),
+      ],
     });
 
     render(
@@ -435,7 +565,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
       </MemoryRouter>
     );
 
-    const frame = screen.getByTitle('نمونه تعامل زنده سازمانی');
+    const frame = screen.getByTitle('پیش‌نمایش تعاملی ادارات، سازمان‌ها و بانک‌ها');
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
     expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
     expect(frame.getAttribute('srcdoc')).toContain("script-src 'unsafe-inline' 'unsafe-eval' https: http:");
@@ -443,7 +573,38 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(frame.getAttribute('srcdoc')).toContain('https://cdn.example/demo.css');
     expect(frame.getAttribute('srcdoc')).toContain('vph-live-interaction:resize');
     expect(frame.getAttribute('srcdoc')).toContain('window.demo = true');
-    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByRole('tablist')).toBeInTheDocument();
+    expect(screen.queryByText(/legacy global html must not replace the matcher/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: /صنایع، کارخانجات و انرژی/i }));
+    expect(screen.queryByTitle('پیش‌نمایش تعاملی ادارات، سازمان‌ها و بانک‌ها')).toBeNull();
+    expect(screen.getByText('معماری اختصاصی صنایع')).toBeInTheDocument();
+  });
+
+  it('LiveSolutionMatcher fetches only the selected sector HTML and shows its preview frame', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get');
+    getSpy.mockResolvedValueOnce({
+      data: { data: { html_content: '<!doctype html><p>دریافت تنبل نمونه</p>' } },
+    } as never);
+    useSiteStore.setState({
+      liveInteraction: null,
+      liveInteractionSectors: [makeLiveSector({ has_html: true })],
+    });
+
+    try {
+      render(
+        <MemoryRouter>
+          <LiveSolutionMatcher />
+        </MemoryRouter>
+      );
+
+      expect(
+        await screen.findByTitle('پیش‌نمایش تعاملی ادارات، سازمان‌ها و بانک‌ها')
+      ).toBeInTheDocument();
+      expect(getSpy).toHaveBeenCalledWith('/content/live-interaction/sectors/1/html', { timeout: 0 });
+    } finally {
+      getSpy.mockRestore();
+    }
   });
 
   it('SandboxedHtmlFrame auto-sizes from its own iframe messages and clamps extreme heights', () => {

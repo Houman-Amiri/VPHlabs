@@ -43,7 +43,7 @@ export function createSandboxedHtmlDocument(html: string): string {
     );
   if (!source) return '';
 
-  const sandboxHead = `${CSP_META}${HEIGHT_REPORTER}`;
+  const sandboxHead = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${CSP_META}${HEIGHT_REPORTER}`;
   if (/<head\b[^>]*>/i.test(source)) {
     return source.replace(/<head\b([^>]*)>/i, `<head$1>${sandboxHead}`);
   }

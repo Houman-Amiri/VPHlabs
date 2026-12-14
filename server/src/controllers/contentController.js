@@ -3,14 +3,14 @@ const bannerRepository = require('../repositories/bannerRepository');
 const serviceRepository = require('../repositories/serviceRepository');
 const teamRepository = require('../repositories/teamRepository');
 const courseRepository = require('../repositories/courseRepository');
-const liveInteractionRepository = require('../repositories/liveInteractionRepository');
+const liveInteractionSectorRepository = require('../repositories/liveInteractionSectorRepository');
 const { asyncHandler } = require('../middlewares/errorHandler');
 
 const contentController = {
   /**
    * Public site bootstrap endpoint returning dynamic CMS texts, active banners,
    * charter services, active team members (همکاران), active training courses (آموزش),
-   * and the optional custom homepage live interaction.
+   * active live-interaction sectors. Legacy global demo HTML is intentionally excluded.
    */
   getPublicSiteData: asyncHandler(async (_req, res) => {
     const contents = contentRepository.findAsMap();
@@ -18,7 +18,10 @@ const contentController = {
     const services = serviceRepository.findAll({ activeOnly: true });
     const teamMembers = teamRepository.findAll({ activeOnly: true });
     const courses = courseRepository.findAll({ activeOnly: true });
-    const liveInteraction = liveInteractionRepository.findCurrent();
+    const liveInteractionSectors = liveInteractionSectorRepository.findAll({
+      activeOnly: true,
+      includeHtml: false,
+    });
 
     res.status(200).json({
       success: true,
@@ -28,7 +31,8 @@ const contentController = {
         services,
         teamMembers,
         courses,
-        liveInteraction,
+        liveInteractionSectors,
+        liveInteraction: null,
       },
     });
   }),
