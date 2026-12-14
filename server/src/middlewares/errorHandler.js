@@ -66,7 +66,9 @@ function errorHandler(err, req, res, _next) {
   if (err instanceof multer.MulterError) {
     const message =
       err.code === 'LIMIT_FILE_SIZE'
-        ? `حجم فایل بیش از حد مجاز (${env.maxUploadSizeMb} مگابایت) است.`
+        ? err.field === 'html'
+          ? 'حجم فایل نمونه HTML نباید بیشتر از ۱۲۸ کیلوبایت باشد.'
+          : `حجم فایل بیش از حد مجاز (${env.maxUploadSizeMb} مگابایت) است.`
         : `خطا در بارگذاری فایل: ${err.message}`;
     return res.status(400).json({
       success: false,

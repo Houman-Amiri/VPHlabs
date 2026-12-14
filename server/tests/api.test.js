@@ -32,7 +32,7 @@ let viewerToken;
 
 test.before(() => {
   const mig = runMigrations();
-  assert.equal(mig.total, 5);
+  assert.equal(mig.total, 6);
   seedDatabase();
   app = createApp();
 
@@ -83,7 +83,7 @@ test('Architecture Guardrail: Controllers never import db.js or better-sqlite3 d
 test('Migration Runner: Idempotent re-run applies 0 duplicate migrations', () => {
   const secondRun = runMigrations();
   assert.equal(secondRun.applied.length, 0);
-  assert.equal(secondRun.total, 5);
+  assert.equal(secondRun.total, 6);
 });
 
 test('Seed Admin Sync: Re-syncs stale persistent-disk admin username & password on startup', () => {
@@ -131,9 +131,9 @@ test('GET /api/health returns database connection & applied migrations status', 
   assert.equal(res.body.success, true);
   assert.equal(res.body.data.status, 'ok');
   assert.equal(res.body.data.database, 'connected');
-  assert.equal(res.body.data.migrationsCount, 5);
+  assert.equal(res.body.data.migrationsCount, 6);
   assert.equal(res.body.data.adminReady, true);
-  assert.equal(res.body.data.build, '2026.10.28-r8');
+  assert.equal(res.body.data.build, '2026.10.28-r9');
 });
 
 test('GET /api/content/bootstrap returns charter services, charter banners, team members, courses & updated contact info', async () => {
@@ -152,6 +152,83 @@ test('GET /api/content/bootstrap returns charter services, charter banners, team
   assert.ok(
     res.body.data.contents['contact.address_fa'].fa.includes('خیابان سعدی')
   );
+  assert.equal(res.body.data.liveInteraction, null);
+});
+
+test('Live Interaction HTML: admin upload is sandbox-ready, limited to small HTML, and can restore the default matcher', async () => {
+  const endpoint = '/api/content/live-interaction';
+  const demoHtml = '<!doctype html><html><body><button>شروع تعامل</button><script>document.querySelector("button").textContent = "آماده";</script></body></html>';
+
+  await request(app).get(endpoint).expect(200).then((res) => {
+    assert.equal(res.body.data, null);
+  });
+
+  await request(app)
+    .post(endpoint)
+    .attach('html', Buffer.from(demoHtml), {
+      filename: 'live-demo.html',
+      contentType: 'text/html',
+    })
+    .expect(401);
+
+  await request(app)
+    .post(endpoint)
+    .set('Authorization', `Bearer ${viewerToken}`)
+    .attach('html', Buffer.from(demoHtml), {
+      filename: 'live-demo.html',
+      contentType: 'text/html',
+    })
+    .expect(403);
+
+  const uploaded = await request(app)
+    .post(endpoint)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('html', Buffer.from(demoHtml), {
+      filename: 'live-demo.html',
+      contentType: 'text/html',
+    })
+    .expect(201);
+
+  assert.equal(uploaded.body.data.file_name, 'live-demo.html');
+  assert.equal(uploaded.body.data.html_content, demoHtml);
+  assert.equal(uploaded.body.data.size_bytes, Buffer.byteLength(demoHtml));
+
+  const bootstrap = await request(app).get('/api/content/bootstrap').expect(200);
+  assert.equal(bootstrap.body.data.liveInteraction.html_content, demoHtml);
+
+  await request(app)
+    .post(endpoint)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('html', Buffer.from('<p>not an html filename</p>'), {
+      filename: 'demo.txt',
+      contentType: 'text/plain',
+    })
+    .expect(400);
+
+  const oversizedHtml = Buffer.alloc(128 * 1024 + 1, 'x');
+  const tooLarge = await request(app)
+    .post(endpoint)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('html', oversizedHtml, {
+      filename: 'oversized.html',
+      contentType: 'text/html',
+    })
+    .expect(400);
+  assert.equal(tooLarge.body.error.code, 'UPLOAD_ERROR');
+  assert.match(tooLarge.body.error.message, /۱۲۸ کیلوبایت/);
+
+  await request(app)
+    .delete(endpoint)
+    .set('Authorization', `Bearer ${viewerToken}`)
+    .expect(403);
+
+  await request(app)
+    .delete(endpoint)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200);
+
+  const restored = await request(app).get(endpoint).expect(200);
+  assert.equal(restored.body.data, null);
 });
 
 test('Team CRUD & Bearer-first Auth: Admin can manage colleagues with LinkedIn & Instagram even if stale cookie exists', async () => {

@@ -160,6 +160,14 @@ export interface SiteContentEntry {
 
 export type SiteContentMap = Record<string, SiteContentEntry>;
 
+export interface LiveInteractionDemo {
+  id: number;
+  file_name: string;
+  html_content: string;
+  size_bytes: number;
+  updated_at: string;
+}
+
 export interface SiteContentItem {
   id: number;
   content_key: string;

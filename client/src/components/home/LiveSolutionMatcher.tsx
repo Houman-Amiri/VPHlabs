@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Building2, Cpu, Factory, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { trackEvent } from '../../lib/analytics';
+import { createSandboxedHtmlDocument } from '../../lib/sandboxHtml';
 import { useSiteStore } from '../../store/useSiteStore';
 
 interface SectorBlueprint {
@@ -97,6 +98,7 @@ export function LiveSolutionMatcher() {
   const lang = i18n.language;
   const isFa = lang.startsWith('fa');
   const getText = useSiteStore((s) => s.getText);
+  const liveInteraction = useSiteStore((s) => s.liveInteraction);
   const [selectedId, setSelectedId] = useState<string>('government');
 
   const active =
@@ -125,119 +127,134 @@ export function LiveSolutionMatcher() {
         </p>
       </div>
 
-      <div
-        role="tablist"
-        aria-label={matcherTitle}
-        className="matcher-tabs"
-      >
-        {BLUEPRINTS.map((item) => {
-          const Icon = item.icon;
-          const isSelected = item.id === active.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              className="matcher-tab-btn"
-              onClick={() => {
-                setSelectedId(item.id);
-                trackEvent('solution_matcher_select', { sector: item.id });
-              }}
-              style={{
-                background: isSelected ? 'var(--bg-subtle)' : 'var(--bg-elevated)',
-                color: isSelected ? 'var(--accent-primary)' : 'var(--text-primary)',
-                border: `1px solid ${
-                  isSelected ? 'var(--border-strong)' : 'var(--border-subtle)'
-                }`,
-              }}
-            >
-              <Icon size={19} />
-              <span>{isFa ? item.labelFa : item.labelEn}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div role="tabpanel" className="matcher-panel">
-        <div className="grid-2" style={{ alignItems: 'center' }}>
-          <div>
-            <div
-              style={{
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                color: 'var(--accent-primary)',
-                marginBottom: '0.4rem',
-              }}
-            >
-              {isFa ? 'معماری پیشنهادی ویرا پردازش هومان' : 'Recommended VPH Architecture'}
-            </div>
-            <p style={{ margin: '0 0 1rem', fontSize: '0.98rem', fontWeight: 500 }}>
-              {isFa ? active.architectureFa : active.architectureEn}
-            </p>
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.45rem',
-                fontSize: '0.88rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <div>
-                <strong style={{ color: 'var(--accent-emerald)' }}>
-                  {isFa ? 'دستاورد کلیدی:' : 'Expected Impact:'}
-                </strong>{' '}
-                {isFa ? active.impactFa : active.impactEn}
-              </div>
-              <div>
-                <strong style={{ color: 'var(--text-primary)' }}>
-                  {isFa ? 'الگوی استقرار:' : 'Deployment Model:'}
-                </strong>{' '}
-                {isFa ? active.deploymentFa : active.deploymentEn}
-              </div>
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '0.85rem',
-              padding: '1.15rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.85rem',
-            }}
-          >
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              {isFa ? 'محصول پیشنهادی مرتبط' : 'Recommended Flagship Product'}
-            </div>
-            <div style={{ fontSize: '1.06rem', fontWeight: 700 }}>
-              {isFa ? active.recommendedNameFa : active.recommendedNameEn}
-            </div>
-            <div className="cta-actions">
-              <Link
-                to={`/products/${active.recommendedSlug}`}
-                className="btn btn-primary"
-              >
-                <span>{t('products.viewDetails')}</span>
-                {isFa ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
-              </Link>
-              <Link
-                to={`/contact?department=ai-consulting&subject=${encodeURIComponent(
-                  isFa
-                    ? `مشاوره استقرار ${active.recommendedNameFa}`
-                    : `Consultation: ${active.recommendedNameEn}`
-                )}`}
-                className="btn btn-secondary"
-              >
-                {t('home.requestConsult')}
-              </Link>
-            </div>
-          </div>
+      {liveInteraction?.html_content?.trim() ? (
+        <div className="live-interaction-embed">
+          <iframe
+            className="live-interaction-embed-frame"
+            title={isFa ? 'نمونه تعامل زنده سازمانی' : 'Live enterprise interaction demo'}
+            srcDoc={createSandboxedHtmlDocument(liveInteraction.html_content)}
+            sandbox="allow-scripts"
+            referrerPolicy="no-referrer"
+            loading="lazy"
+          />
         </div>
-      </div>
+      ) : (
+        <>
+          <div
+            role="tablist"
+            aria-label={matcherTitle}
+            className="matcher-tabs"
+          >
+            {BLUEPRINTS.map((item) => {
+              const Icon = item.icon;
+              const isSelected = item.id === active.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className="matcher-tab-btn"
+                  onClick={() => {
+                    setSelectedId(item.id);
+                    trackEvent('solution_matcher_select', { sector: item.id });
+                  }}
+                  style={{
+                    background: isSelected ? 'var(--bg-subtle)' : 'var(--bg-elevated)',
+                    color: isSelected ? 'var(--accent-primary)' : 'var(--text-primary)',
+                    border: `1px solid ${
+                      isSelected ? 'var(--border-strong)' : 'var(--border-subtle)'
+                    }`,
+                  }}
+                >
+                  <Icon size={19} />
+                  <span>{isFa ? item.labelFa : item.labelEn}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div role="tabpanel" className="matcher-panel">
+            <div className="grid-2" style={{ alignItems: 'center' }}>
+              <div>
+                <div
+                  style={{
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    color: 'var(--accent-primary)',
+                    marginBottom: '0.4rem',
+                  }}
+                >
+                  {isFa ? 'معماری پیشنهادی ویرا پردازش هومان' : 'Recommended VPH Architecture'}
+                </div>
+                <p style={{ margin: '0 0 1rem', fontSize: '0.98rem', fontWeight: 500 }}>
+                  {isFa ? active.architectureFa : active.architectureEn}
+                </p>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.45rem',
+                    fontSize: '0.88rem',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <div>
+                    <strong style={{ color: 'var(--accent-emerald)' }}>
+                      {isFa ? 'دستاورد کلیدی:' : 'Expected Impact:'}
+                    </strong>{' '}
+                    {isFa ? active.impactFa : active.impactEn}
+                  </div>
+                  <div>
+                    <strong style={{ color: 'var(--text-primary)' }}>
+                      {isFa ? 'الگوی استقرار:' : 'Deployment Model:'}
+                    </strong>{' '}
+                    {isFa ? active.deploymentFa : active.deploymentEn}
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '0.85rem',
+                  padding: '1.15rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.85rem',
+                }}
+              >
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  {isFa ? 'محصول پیشنهادی مرتبط' : 'Recommended Flagship Product'}
+                </div>
+                <div style={{ fontSize: '1.06rem', fontWeight: 700 }}>
+                  {isFa ? active.recommendedNameFa : active.recommendedNameEn}
+                </div>
+                <div className="cta-actions">
+                  <Link
+                    to={`/products/${active.recommendedSlug}`}
+                    className="btn btn-primary"
+                  >
+                    <span>{t('products.viewDetails')}</span>
+                    {isFa ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+                  </Link>
+                  <Link
+                    to={`/contact?department=ai-consulting&subject=${encodeURIComponent(
+                      isFa
+                        ? `مشاوره استقرار ${active.recommendedNameFa}`
+                        : `Consultation: ${active.recommendedNameEn}`
+                    )}`}
+                    className="btn btn-secondary"
+                  >
+                    {t('home.requestConsult')}
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

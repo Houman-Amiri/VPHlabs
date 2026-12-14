@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Code2,
   FileText,
   GraduationCap,
   Image,
@@ -41,6 +42,7 @@ export function AdminLayout() {
     { to: '/admin/articles', label: 'مقالات (سئو)', icon: FileText },
     { to: '/admin/banners', label: 'بنرهای اسلایدر صفحه اصلی', icon: Image },
     { to: '/admin/team', label: 'معرفی همکاران (درباره ما)', icon: Users },
+    { to: '/admin/live-interaction', label: 'تعامل زنده سازمانی', icon: Code2 },
     { to: '/admin/content', label: 'متن صفحات و خدمات اساسنامه', icon: Sliders },
     { to: '/admin/messages', label: 'پیام‌ها و درخواست‌های مشاوره', icon: Inbox },
   ];

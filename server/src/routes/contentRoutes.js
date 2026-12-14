@@ -1,5 +1,7 @@
 const express = require('express');
 const contentController = require('../controllers/contentController');
+const liveInteractionController = require('../controllers/liveInteractionController');
+const { liveInteractionUpload } = require('../middlewares/liveInteractionUpload');
 const { requireAuth, requireRole } = require('../middlewares/auth');
 const { validateBody } = require('../middlewares/validate');
 const {
@@ -10,6 +12,20 @@ const {
 const router = express.Router();
 
 router.get('/bootstrap', contentController.getPublicSiteData);
+router.get('/live-interaction', liveInteractionController.getCurrent);
+router.post(
+  '/live-interaction',
+  requireAuth,
+  requireRole('admin'),
+  liveInteractionUpload.single('html'),
+  liveInteractionController.save
+);
+router.delete(
+  '/live-interaction',
+  requireAuth,
+  requireRole('admin'),
+  liveInteractionController.remove
+);
 router.get('/', requireAuth, requireRole('admin'), contentController.listAll);
 router.put(
   '/',
@@ -32,7 +48,29 @@ router.routeMeta = [
     path: '/api/content/bootstrap',
     auth: 'Public',
     summary:
-      'Returns dynamic CMS key-value page texts, active banners, and charter services.',
+      'Returns dynamic CMS key-value page texts, active banners, charter services, and the optional custom homepage live-interaction demo.',
+  },
+  {
+    method: 'GET',
+    path: '/api/content/live-interaction',
+    auth: 'Public',
+    summary:
+      'Returns the optional custom HTML live-interaction demo, or null when the default matcher is active.',
+  },
+  {
+    method: 'POST',
+    path: '/api/content/live-interaction',
+    auth: 'Admin (`requireAuth` + `requireRole("admin")`)',
+    body: 'multipart/form-data field html (.html/.htm file up to 128 KiB)',
+    summary:
+      'Uploads or replaces the homepage live-interaction demo HTML. The page renders it only inside a sandboxed iframe.',
+  },
+  {
+    method: 'DELETE',
+    path: '/api/content/live-interaction',
+    auth: 'Admin (`requireAuth` + `requireRole("admin")`)',
+    summary:
+      'Removes the uploaded HTML demo and restores the default live solution matcher.',
   },
   {
     method: 'GET',

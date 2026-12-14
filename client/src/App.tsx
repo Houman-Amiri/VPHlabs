@@ -22,6 +22,7 @@ import { AdminTrainingPage } from './pages/admin/AdminTrainingPage';
 import { AdminArticlesPage } from './pages/admin/AdminArticlesPage';
 import { AdminBannersPage } from './pages/admin/AdminBannersPage';
 import { AdminTeamPage } from './pages/admin/AdminTeamPage';
+import { AdminLiveInteractionPage } from './pages/admin/AdminLiveInteractionPage';
 import { AdminContentPage } from './pages/admin/AdminContentPage';
 import { AdminMessagesPage } from './pages/admin/AdminMessagesPage';
 import { useSiteStore } from './store/useSiteStore';
@@ -79,6 +80,7 @@ export function App() {
               <Route path="articles" element={<AdminArticlesPage />} />
               <Route path="banners" element={<AdminBannersPage />} />
               <Route path="team" element={<AdminTeamPage />} />
+              <Route path="live-interaction" element={<AdminLiveInteractionPage />} />
               <Route path="content" element={<AdminContentPage />} />
               <Route path="messages" element={<AdminMessagesPage />} />
             </Route>
