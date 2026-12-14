@@ -94,7 +94,7 @@
 | :--- | :--- | :--- | :--- |
 | **`GET`** | `/api/content/bootstrap` | Public | Returns dynamic CMS key-value page texts, active banners, charter services, and the optional custom homepage live-interaction demo. |
 | **`GET`** | `/api/content/live-interaction` | Public | Returns the optional custom HTML live-interaction demo, or null when the default matcher is active. |
-| **`POST`** | `/api/content/live-interaction` | Admin (`requireAuth` + `requireRole("admin")`) | Uploads or replaces the homepage live-interaction demo HTML. The page renders it only inside a sandboxed iframe. <br/>**Body:** `multipart/form-data field html (.html/.htm file up to 128 KiB)` |
+| **`POST`** | `/api/content/live-interaction` | Admin (`requireAuth` + `requireRole("admin")`) | Uploads or replaces the homepage live-interaction demo HTML. The page renders it only inside a sandboxed iframe. <br/>**Body:** `multipart/form-data field html (.html/.htm file; no application-level size cap)` |
 | **`DELETE`** | `/api/content/live-interaction` | Admin (`requireAuth` + `requireRole("admin")`) | Removes the uploaded HTML demo and restores the default live solution matcher. |
 | **`GET`** | `/api/content` | Admin (`requireAuth` + `requireRole("admin")`) | List all editable dynamic site text keys for the Admin CMS. <br/>**Query:** `?section=home|about|contact|company` |
 | **`PUT`** | `/api/content` | Admin (`requireAuth` + `requireRole("admin")`) | Upsert a single dynamic site text block. <br/>**Body:** `{ content_key, section, label_fa, value_fa, value_en }` |

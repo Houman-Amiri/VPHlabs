@@ -32,7 +32,7 @@ let viewerToken;
 
 test.before(() => {
   const mig = runMigrations();
-  assert.equal(mig.total, 6);
+  assert.equal(mig.total, 7);
   seedDatabase();
   app = createApp();
 
@@ -83,7 +83,7 @@ test('Architecture Guardrail: Controllers never import db.js or better-sqlite3 d
 test('Migration Runner: Idempotent re-run applies 0 duplicate migrations', () => {
   const secondRun = runMigrations();
   assert.equal(secondRun.applied.length, 0);
-  assert.equal(secondRun.total, 6);
+  assert.equal(secondRun.total, 7);
 });
 
 test('Seed Admin Sync: Re-syncs stale persistent-disk admin username & password on startup', () => {
@@ -131,9 +131,9 @@ test('GET /api/health returns database connection & applied migrations status', 
   assert.equal(res.body.success, true);
   assert.equal(res.body.data.status, 'ok');
   assert.equal(res.body.data.database, 'connected');
-  assert.equal(res.body.data.migrationsCount, 6);
+  assert.equal(res.body.data.migrationsCount, 7);
   assert.equal(res.body.data.adminReady, true);
-  assert.equal(res.body.data.build, '2026.10.28-r9');
+  assert.equal(res.body.data.build, '2026.10.28-r10');
 });
 
 test('GET /api/content/bootstrap returns charter services, charter banners, team members, courses & updated contact info', async () => {
@@ -155,7 +155,7 @@ test('GET /api/content/bootstrap returns charter services, charter banners, team
   assert.equal(res.body.data.liveInteraction, null);
 });
 
-test('Live Interaction HTML: admin upload is sandbox-ready, limited to small HTML, and can restore the default matcher', async () => {
+test('Live Interaction HTML: admin upload accepts files larger than the former cap and can restore the default matcher', async () => {
   const endpoint = '/api/content/live-interaction';
   const demoHtml = '<!doctype html><html><body><button>شروع تعامل</button><script>document.querySelector("button").textContent = "آماده";</script></body></html>';
 
@@ -205,17 +205,18 @@ test('Live Interaction HTML: admin upload is sandbox-ready, limited to small HTM
     })
     .expect(400);
 
-  const oversizedHtml = Buffer.alloc(128 * 1024 + 1, 'x');
-  const tooLarge = await request(app)
+  const largerHtml = `<!doctype html><html><body>${'x'.repeat(256 * 1024)}</body></html>`;
+  const largerUpload = await request(app)
     .post(endpoint)
     .set('Authorization', `Bearer ${adminToken}`)
-    .attach('html', oversizedHtml, {
-      filename: 'oversized.html',
+    .attach('html', Buffer.from(largerHtml), {
+      filename: 'larger-demo.html',
       contentType: 'text/html',
     })
-    .expect(400);
-  assert.equal(tooLarge.body.error.code, 'UPLOAD_ERROR');
-  assert.match(tooLarge.body.error.message, /۱۲۸ کیلوبایت/);
+    .expect(201);
+  assert.equal(largerUpload.body.data.file_name, 'larger-demo.html');
+  assert.equal(largerUpload.body.data.size_bytes, Buffer.byteLength(largerHtml));
+  assert.ok(largerUpload.body.data.size_bytes > 128 * 1024);
 
   await request(app)
     .delete(endpoint)

@@ -1,5 +1,5 @@
-import { describe, expect, it, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '../i18n';
 import i18n from '../i18n';
@@ -11,11 +11,13 @@ import { AboutPage } from '../pages/AboutPage';
 import { TrainingPage } from '../pages/TrainingPage';
 import { ContactPage } from '../pages/ContactPage';
 import { AdminLayout } from '../pages/admin/AdminLayout';
+import { AdminLiveInteractionPage } from '../pages/admin/AdminLiveInteractionPage';
 import { AdminLoginPage } from '../pages/admin/AdminLoginPage';
 import { RequireRole } from '../components/auth/RouteGuards';
 import { useThemeStore } from '../store/useThemeStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useSiteStore } from '../store/useSiteStore';
+import apiClient from '../lib/axios';
 import { contactFormSchema } from '../schemas/forms';
 import type { Banner } from '../types';
 
@@ -364,6 +366,42 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(
       container.querySelector('.banner-slide-overlay--next .banner-anim-title')
     ).not.toBeNull();
+  });
+
+  it('AdminLiveInteractionPage accepts a greater-than-128-KiB HTML file dropped onto the upload box', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get');
+    getSpy
+      .mockResolvedValueOnce({ data: { data: [] } } as never)
+      .mockResolvedValueOnce({ data: { data: null } } as never);
+
+    try {
+      render(<AdminLiveInteractionPage />);
+      const dropzone = await screen.findByRole('region', {
+        name: 'ناحیه کشیدن و رها کردن فایل HTML',
+      });
+
+      const largeFile = new File(
+        ['<html><body>', 'x'.repeat(256 * 1024), '</body></html>'],
+        'large-demo.html',
+        { type: 'text/html' }
+      );
+      Object.defineProperty(largeFile, 'text', {
+        value: () => Promise.resolve('<!doctype html><p>نمونه تعاملی</p>'),
+      });
+
+      fireEvent.drop(dropzone, {
+        dataTransfer: { files: [largeFile], types: ['Files'], dropEffect: 'none' },
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText(/large-demo\.html/)).toBeInTheDocument();
+      });
+      expect(
+        screen.getByRole('button', { name: 'بارگذاری و اعمال در سایت' })
+      ).toBeEnabled();
+    } finally {
+      getSpy.mockRestore();
+    }
   });
 
   it('LiveSolutionMatcher keeps the existing interactive selector when no custom HTML has been uploaded', () => {

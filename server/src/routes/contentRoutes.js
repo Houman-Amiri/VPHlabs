@@ -61,7 +61,7 @@ router.routeMeta = [
     method: 'POST',
     path: '/api/content/live-interaction',
     auth: 'Admin (`requireAuth` + `requireRole("admin")`)',
-    body: 'multipart/form-data field html (.html/.htm file up to 128 KiB)',
+    body: 'multipart/form-data field html (.html/.htm file; no application-level size cap)',
     summary:
       'Uploads or replaces the homepage live-interaction demo HTML. The page renders it only inside a sandboxed iframe.',
   },

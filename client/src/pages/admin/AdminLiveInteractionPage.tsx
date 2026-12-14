@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, DragEvent as ReactDragEvent } from 'react';
 import { Code2, RotateCcw, Save, ShieldCheck, Upload } from 'lucide-react';
 import apiClient from '../../lib/axios';
 import { createSandboxedHtmlDocument } from '../../lib/sandboxHtml';
@@ -12,7 +13,6 @@ import type {
   SiteContentItem,
 } from '../../types';
 
-const MAX_HTML_BYTES = 128 * 1024;
 const MATCHER_TEXT_KEYS = [
   'home.matcher_badge',
   'home.matcher_title',
@@ -22,7 +22,11 @@ const MATCHER_TEXT_KEYS = [
 type MatcherTextField = 'value_fa' | 'value_en';
 
 function formatFileSize(bytes: number) {
-  return `${(bytes / 1024).toLocaleString('fa-IR', { maximumFractionDigits: 1 })} کیلوبایت`;
+  const toFaNumber = (value: number) =>
+    value.toLocaleString('fa-IR', { maximumFractionDigits: 1 });
+  if (bytes < 1024) return `${toFaNumber(bytes)} بایت`;
+  if (bytes < 1024 * 1024) return `${toFaNumber(bytes / 1024)} کیلوبایت`;
+  return `${toFaNumber(bytes / (1024 * 1024))} مگابایت`;
 }
 
 export function AdminLiveInteractionPage() {
@@ -32,6 +36,8 @@ export function AdminLiveInteractionPage() {
   const [currentDemo, setCurrentDemo] = useState<LiveInteractionDemo | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedHtml, setSelectedHtml] = useState('');
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [savingTexts, setSavingTexts] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -115,11 +121,7 @@ export function AdminLiveInteractionPage() {
     }
   }
 
-  async function handleFileSelect(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (!file) return;
-
+  async function processSelectedFile(file: File) {
     const extension = file.name.split('.').pop()?.toLowerCase();
     if (!['html', 'htm'].includes(extension || '')) {
       addToast('فقط فایل با پسوند .html یا .htm را انتخاب کنید.', 'error');
@@ -127,10 +129,6 @@ export function AdminLiveInteractionPage() {
     }
     if (file.size === 0) {
       addToast('فایل HTML خالی است.', 'error');
-      return;
-    }
-    if (file.size > MAX_HTML_BYTES) {
-      addToast('حجم نمونه HTML نباید بیشتر از ۱۲۸ کیلوبایت باشد.', 'error');
       return;
     }
 
@@ -145,6 +143,38 @@ export function AdminLiveInteractionPage() {
     } catch {
       addToast('خواندن فایل HTML ممکن نشد.', 'error');
     }
+  }
+
+  function handleFileSelect(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (file) void processSelectedFile(file);
+  }
+
+  function handleDragOver(event: ReactDragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    setIsDragOver(true);
+  }
+
+  function handleDragLeave(event: ReactDragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const nextTarget = event.relatedTarget;
+    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) return;
+    setIsDragOver(false);
+  }
+
+  function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragOver(false);
+    const files = event.dataTransfer.files;
+    if (files.length > 1) {
+      addToast('هر بار فقط یک فایل HTML انتخاب یا رها کنید.', 'error');
+      return;
+    }
+    const file = files[0];
+    if (file) void processSelectedFile(file);
+    else addToast('فایل HTML را در کادر رها کنید.', 'info');
   }
 
   async function handleUpload() {
@@ -295,7 +325,7 @@ export function AdminLiveInteractionPage() {
             <div className="admin-card-heading-icon"><Upload size={18} /></div>
             <div>
               <h2>نمونه HTML تعاملی</h2>
-              <p>فایل تا ۱۲۸ کیلوبایت؛ برای نمونه مستقل، CSS و JavaScript را داخل HTML قرار دهید.</p>
+              <p>بارگذاری فایل HTML بدون سقف حجمی ثابت؛ نمونه در قاب ایزوله نمایش داده می‌شود.</p>
             </div>
           </div>
 
@@ -309,20 +339,42 @@ export function AdminLiveInteractionPage() {
           </div>
 
           <div className="live-interaction-upload-box">
-            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
-              یک فایل <code>.html</code> یا <code>.htm</code> انتخاب کنید. فایل جدید پس از اعمال، جایگزین نمونه فعلی می‌شود.
-            </p>
-            <label className="btn btn-secondary live-interaction-file-label">
-              <Upload size={16} />
-              <span>{selectedFile ? `انتخاب‌شده: ${selectedFile.name}` : 'انتخاب فایل HTML'}</span>
+            <div
+              className={`live-interaction-dropzone${isDragOver ? ' is-dragging' : ''}`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              role="region"
+              aria-label="ناحیه کشیدن و رها کردن فایل HTML"
+            >
+              <Upload size={25} aria-hidden="true" />
+              <strong>{isDragOver ? 'فایل را اینجا رها کنید' : 'فایل HTML را اینجا بکشید و رها کنید'}</strong>
+              <span>یا از دکمه زیر برای انتخاب فایل از دستگاه استفاده کنید</span>
+              <button
+                type="button"
+                className="btn btn-secondary live-interaction-file-label"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading || removing}
+              >
+                انتخاب فایل HTML
+              </button>
               <input
+                ref={fileInputRef}
                 type="file"
                 accept=".html,.htm,text/html"
                 onChange={handleFileSelect}
                 disabled={uploading || removing}
                 style={{ display: 'none' }}
               />
-            </label>
+              {selectedFile && (
+                <span className="live-interaction-selected-file">
+                  {selectedFile.name} — {formatFileSize(selectedFile.size)}
+                </span>
+              )}
+            </div>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
+              برای این بخش سقف حجمی ثابتی در برنامه اعمال نمی‌شود؛ محدودیت‌های زیرساخت سرور ممکن است برقرار باشند. برای نمونه مستقل، CSS و JavaScript را داخل HTML قرار دهید.
+            </p>
             <div className="live-interaction-admin-actions">
               <button
                 type="button"

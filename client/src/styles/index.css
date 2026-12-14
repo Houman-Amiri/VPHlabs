@@ -1014,6 +1014,42 @@ html[dir='ltr'] .banner-arrow--next {
   background: var(--bg-surface);
 }
 
+.live-interaction-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1.5rem 1rem;
+  border: 2px dashed var(--border-strong);
+  border-radius: 0.7rem;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  text-align: center;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.live-interaction-dropzone > svg {
+  color: var(--accent-primary);
+}
+
+.live-interaction-dropzone > span {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.live-interaction-dropzone.is-dragging {
+  border-color: var(--accent-primary);
+  background: var(--bg-subtle);
+  transform: scale(1.01);
+}
+
+.live-interaction-dropzone .live-interaction-selected-file {
+  max-width: 100%;
+  color: var(--accent-primary);
+  font-weight: 700;
+}
+
 .live-interaction-file-label {
   align-self: flex-start;
   cursor: pointer;

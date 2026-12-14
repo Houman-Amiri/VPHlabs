@@ -2,7 +2,6 @@ const path = require('path');
 const multer = require('multer');
 const { AppError } = require('./errorHandler');
 
-const MAX_LIVE_INTERACTION_HTML_BYTES = 128 * 1024;
 const ALLOWED_HTML_TYPES = new Set([
   'text/html',
   'application/xhtml+xml',
@@ -12,8 +11,9 @@ const ALLOWED_HTML_TYPES = new Set([
 
 const liveInteractionUpload = multer({
   storage: multer.memoryStorage(),
+  // No application-level fileSize limit: the demo can be larger than the old
+  // 128 KiB cap. Keep one file per request and rely on infrastructure limits.
   limits: {
-    fileSize: MAX_LIVE_INTERACTION_HTML_BYTES,
     files: 1,
   },
   fileFilter: (_req, file, cb) => {
@@ -36,5 +36,4 @@ const liveInteractionUpload = multer({
 
 module.exports = {
   liveInteractionUpload,
-  MAX_LIVE_INTERACTION_HTML_BYTES,
 };

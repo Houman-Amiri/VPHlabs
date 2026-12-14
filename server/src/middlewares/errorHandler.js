@@ -67,7 +67,7 @@ function errorHandler(err, req, res, _next) {
     const message =
       err.code === 'LIMIT_FILE_SIZE'
         ? err.field === 'html'
-          ? 'حجم فایل نمونه HTML نباید بیشتر از ۱۲۸ کیلوبایت باشد.'
+          ? 'امکان دریافت فایل HTML با این حجم در حال حاضر وجود ندارد.'
           : `حجم فایل بیش از حد مجاز (${env.maxUploadSizeMb} مگابایت) است.`
         : `خطا در بارگذاری فایل: ${err.message}`;
     return res.status(400).json({
