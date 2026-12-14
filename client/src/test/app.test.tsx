@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '../i18n';
 import i18n from '../i18n';
 import { BannerCarousel } from '../components/home/BannerCarousel';
+import { LiveSolutionMatcher } from '../components/home/LiveSolutionMatcher';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { AboutPage } from '../pages/AboutPage';
@@ -363,6 +364,44 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(
       container.querySelector('.banner-slide-overlay--next .banner-anim-title')
     ).not.toBeNull();
+  });
+
+  it('LiveSolutionMatcher keeps the existing interactive selector when no custom HTML has been uploaded', () => {
+    useSiteStore.setState({ liveInteraction: null });
+    render(
+      <MemoryRouter>
+        <LiveSolutionMatcher />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('tablist')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /ادارات، سازمان‌ها و بانک‌ها/i })).toBeInTheDocument();
+    expect(screen.queryByTitle('نمونه تعامل زنده سازمانی')).toBeNull();
+  });
+
+  it('LiveSolutionMatcher embeds custom HTML in an isolated iframe with scripts sandboxed', () => {
+    useSiteStore.setState({
+      liveInteraction: {
+        id: 1,
+        file_name: 'sample.html',
+        html_content: '<!doctype html><html><head><title>Demo</title></head><body><button>تعامل</button><script>window.demo = true;</script></body></html>',
+        size_bytes: 120,
+        updated_at: '',
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <LiveSolutionMatcher />
+      </MemoryRouter>
+    );
+
+    const frame = screen.getByTitle('نمونه تعامل زنده سازمانی');
+    expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
+    expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(frame.getAttribute('srcdoc')).toContain("default-src 'none'");
+    expect(frame.getAttribute('srcdoc')).toContain('window.demo = true');
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 
   it('TrainingPage toggles syllabus dropdown, activates Register upon selecting حضوری/آنلاین tag, and redirects to ContactPage with disabled submit until info is entered', () => {

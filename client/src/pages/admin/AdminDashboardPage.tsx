@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Code2,
   Database,
   FileText,
   GraduationCap,
@@ -155,6 +156,20 @@ export function AdminDashboardPage() {
               </div>
             </div>
             <GraduationCap size={28} style={{ color: 'var(--accent-primary)' }} />
+          </div>
+        </Link>
+
+        <Link to="/admin/live-interaction" className="card card-interactive">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+            <div>
+              <div style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+                مدیریت تعامل زنده سازمانی
+              </div>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--accent-primary)', marginTop: '0.3rem' }}>
+                ویرایش متن‌ها و بارگذاری نمونه HTML
+              </div>
+            </div>
+            <Code2 size={28} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
           </div>
         </Link>
 
