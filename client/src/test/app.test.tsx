@@ -619,6 +619,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     );
 
     const frame = screen.getByTitle('Resizable sample') as HTMLIFrameElement;
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
     expect(frame.style.height).toBe('300px');
 
     act(() => {

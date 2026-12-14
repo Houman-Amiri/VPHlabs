@@ -3,6 +3,52 @@ const LIVE_INTERACTION_CSP =
 
 const CSP_META = `<meta http-equiv="Content-Security-Policy" content="${LIVE_INTERACTION_CSP}">`;
 
+// Sandboxed srcdoc documents have an opaque origin, so accessing the browser's
+// localStorage/sessionStorage getters can throw and abort apps during startup.
+// Provide an in-memory Storage-compatible shim without granting same-origin access.
+const OPAQUE_ORIGIN_STORAGE_SHIM = `<script>
+(() => {
+  const createMemoryStorage = () => {
+    const values = new Map();
+    return {
+      get length() { return values.size; },
+      key(index) { return Array.from(values.keys())[Number(index)] ?? null; },
+      getItem(key) {
+        const normalizedKey = String(key);
+        return values.has(normalizedKey) ? values.get(normalizedKey) : null;
+      },
+      setItem(key, value) { values.set(String(key), String(value)); },
+      removeItem(key) { values.delete(String(key)); },
+      clear() { values.clear(); },
+    };
+  };
+
+  const installStorage = (name) => {
+    try {
+      const availableStorage = window[name];
+      availableStorage.getItem('__vph_storage_probe__');
+      return;
+    } catch (_) {
+      // Opaque origins throw SecurityError when their Storage getter is accessed.
+    }
+
+    const memoryStorage = createMemoryStorage();
+    try {
+      Object.defineProperty(window, name, {
+        configurable: true,
+        enumerable: true,
+        value: memoryStorage,
+      });
+    } catch (_) {
+      try { window[name] = memoryStorage; } catch (_) { /* Keep sandbox isolated. */ }
+    }
+  };
+
+  installStorage('localStorage');
+  installStorage('sessionStorage');
+})();
+</script>`;
+
 const HEIGHT_REPORTER = `<script>
 (() => {
   const reportHeight = () => {
@@ -43,7 +89,7 @@ export function createSandboxedHtmlDocument(html: string): string {
     );
   if (!source) return '';
 
-  const sandboxHead = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${CSP_META}${HEIGHT_REPORTER}`;
+  const sandboxHead = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${CSP_META}${OPAQUE_ORIGIN_STORAGE_SHIM}${HEIGHT_REPORTER}`;
   if (/<head\b[^>]*>/i.test(source)) {
     return source.replace(/<head\b([^>]*)>/i, `<head$1>${sandboxHead}`);
   }
