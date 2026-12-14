@@ -607,6 +607,49 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     }
   });
 
+  it('LiveSolutionMatcher exposes the DocMind concept demo in its own lazily loaded sector tab', async () => {
+    const html = '<!doctype html><html lang="fa"><body><main>VIRA DocMind concept preview</main></body></html>';
+    const getSpy = vi.spyOn(apiClient, 'get');
+    getSpy.mockResolvedValueOnce({
+      data: { data: { html_content: html } },
+    } as never);
+    const docmindSector = makeLiveSector({
+      id: 5,
+      slug: 'docmind-ai',
+      label_fa: 'ویرا داک‌مایند',
+      label_en: 'VIRA DocMind AI',
+      sort_order: 5,
+      has_html: true,
+      html_content: null,
+      file_name: 'vira-docmind-interactive-demo.html',
+      size_bytes: html.length,
+    });
+    useSiteStore.setState({
+      liveInteraction: null,
+      liveInteractionSectors: [...SAMPLE_LIVE_SECTORS, docmindSector],
+    });
+
+    try {
+      render(
+        <MemoryRouter>
+          <LiveSolutionMatcher />
+        </MemoryRouter>
+      );
+
+      expect(screen.getAllByRole('tab')).toHaveLength(5);
+      fireEvent.click(screen.getByRole('tab', { name: 'ویرا داک‌مایند' }));
+      const frame = await screen.findByTitle('پیش‌نمایش تعاملی ویرا داک‌مایند');
+      expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+      expect(frame.getAttribute('srcdoc')).toContain('VIRA DocMind concept preview');
+      expect(getSpy).toHaveBeenCalledWith(
+        '/content/live-interaction/sectors/5/html',
+        { timeout: 0 }
+      );
+    } finally {
+      getSpy.mockRestore();
+    }
+  });
+
   it('SandboxedHtmlFrame auto-sizes from its own iframe messages and clamps extreme heights', () => {
     render(
       <SandboxedHtmlFrame
@@ -619,6 +662,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     );
 
     const frame = screen.getByTitle('Resizable sample') as HTMLIFrameElement;
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
     expect(frame.style.height).toBe('300px');
 
     act(() => {

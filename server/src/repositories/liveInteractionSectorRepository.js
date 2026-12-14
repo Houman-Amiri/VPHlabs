@@ -210,6 +210,40 @@ const liveInteractionSectorRepository = {
     return result.changes ? this.findById(id) : null;
   },
 
+  seedEntryOnce(entry, seedKey) {
+    const db = getDb();
+    const seedOnce = db.transaction((item) => {
+      const existingMarker = prepareStmt(
+        'SELECT seed_key FROM application_seed_markers WHERE seed_key = ?'
+      ).get(seedKey);
+      if (existingMarker) return 0;
+
+      const existingSector = prepareStmt(
+        'SELECT id FROM live_interaction_sectors WHERE slug = ?'
+      ).get(item.slug);
+      let inserted = 0;
+      if (!existingSector) {
+        const created = this.create(item);
+        const savedHtml = this.saveHtml(created.id, {
+          html_content: item.html_content,
+          file_name: item.file_name,
+          size_bytes: item.size_bytes,
+        });
+        if (!savedHtml) {
+          throw new Error(`Unable to seed HTML preview for sector "${item.slug}".`);
+        }
+        inserted = 1;
+      }
+
+      prepareStmt(
+        'INSERT OR IGNORE INTO application_seed_markers (seed_key) VALUES (?)'
+      ).run(seedKey);
+      return inserted;
+    });
+
+    return seedOnce(entry);
+  },
+
   seedInitial(entries) {
     const db = getDb();
     const seedKey = 'live-interaction-sectors-v1';
