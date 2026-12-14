@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>VIRA DocMind AI — Interactive concept demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172b4d;
+      --muted: #61718b;
+      --faint: #8b99ad;
+      --line: #e3eaf3;
+      --surface: #fff;
+      --canvas: #f4f7fb;
+      --blue: #315ee8;
+      --blue-dark: #2147c5;
+      --blue-soft: #edf2ff;
+      --teal: #0e9f8a;
+      --teal-soft: #e7f7f3;
+      --amber: #a9600d;
+      --amber-soft: #fff5e5;
+      --shadow: 0 14px 42px rgba(21, 44, 82, .08);
+      font-family: Tahoma, "Vazirmatn", "Segoe UI", sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--canvas); }
+    body { margin: 0; min-width: 320px; color: var(--ink); background: var(--canvas); }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(49, 94, 232, .28);
+      outline-offset: 2px;
+    }
+    [hidden] { display: none !important; }
+
+    .dm-app { width: min(100%, 1440px); margin-inline: auto; padding: 18px clamp(12px, 2.2vw, 30px) 24px; }
+    .dm-header { display: flex; align-items: center; gap: 13px; min-height: 58px; margin-bottom: 18px; }
+    .dm-logo {
+      display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto;
+      border-radius: 14px; color: #fff; font-size: 19px; font-weight: 900;
+      background: linear-gradient(145deg, #4775f4, #2345bd); box-shadow: 0 8px 18px rgba(49, 94, 232, .23);
+    }
+    .dm-brand { min-width: 0; }
+    .dm-brand strong { display: block; font-size: 15px; letter-spacing: .03em; }
+    .dm-brand small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .dm-header-spacer { flex: 1; }
+    .dm-demo-chip, .dm-lang-btn, .dm-status-chip, .dm-tag {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+    }
+    .dm-demo-chip { padding: 8px 12px; color: #80510d; border-color: #f1dfbf; background: #fff9ed; font-size: 11px; font-weight: 700; }
+    .dm-demo-dot { width: 7px; height: 7px; border-radius: 50%; background: #e4a33d; }
+    .dm-lang-btn { min-width: 56px; padding: 8px 12px; cursor: pointer; color: var(--ink); font-size: 12px; font-weight: 700; transition: .18s ease; }
+    .dm-lang-btn:hover { border-color: #b9c9e8; background: #f7f9ff; }
+
+    .dm-hero {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(230px, .7fr);
+      align-items: center; gap: 24px; overflow: hidden; padding: clamp(22px, 4vw, 44px);
+      border: 1px solid #dfe8fa; border-radius: 22px; background:
+        radial-gradient(ellipse at 12% 18%, rgba(69, 113, 241, .12), transparent 38%),
+        linear-gradient(115deg, #fff 0%, #f4f7ff 100%); box-shadow: var(--shadow);
+    }
+    .dm-hero::after { content: ""; position: absolute; inset-inline-end: 0; bottom: 0; width: 36%; height: 5px; background: linear-gradient(90deg, transparent, #5a7cf0, #17aa99); }
+    .dm-eyebrow { display: flex; align-items: center; gap: 8px; color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .dm-eyebrow::before { content: ""; width: 20px; height: 2px; background: var(--blue); border-radius: 5px; }
+    .dm-hero h1 { max-width: 760px; margin: 13px 0 9px; font-size: clamp(23px, 3.4vw, 39px); line-height: 1.48; letter-spacing: -.035em; }
+    .dm-hero p { max-width: 730px; margin: 0; color: var(--muted); font-size: clamp(12px, 1.3vw, 14px); line-height: 2; }
+    .dm-hero-visual { display: grid; place-items: center; min-height: 148px; }
+    .dm-orbit { position: relative; display: grid; place-items: center; width: 148px; height: 148px; border: 1px solid #d6e1fa; border-radius: 50%; background: rgba(255, 255, 255, .55); }
+    .dm-orbit::before, .dm-orbit::after { content: ""; position: absolute; border: 1px dashed #bfcef0; border-radius: 50%; }
+    .dm-orbit::before { inset: 15px; }
+    .dm-orbit::after { inset: 31px; }
+    .dm-orbit-core { z-index: 1; display: grid; place-items: center; width: 62px; height: 62px; border: 5px solid #e5ebff; border-radius: 21px; background: linear-gradient(145deg, #4775f4, #2345bd); color: #fff; font-size: 22px; font-weight: 900; box-shadow: 0 8px 22px rgba(49, 94, 232, .24); }
+    .dm-orbit-node { position: absolute; z-index: 2; display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid #dee7f2; border-radius: 9px; background: #fff; color: var(--blue); font-size: 12px; font-weight: 800; box-shadow: 0 4px 12px rgba(23, 43, 77, .09); }
+    .dm-orbit-node.n1 { top: 8px; inset-inline-start: 61px; }
+    .dm-orbit-node.n2 { bottom: 19px; inset-inline-end: 3px; color: var(--teal); }
+    .dm-orbit-node.n3 { bottom: 19px; inset-inline-start: 3px; color: var(--amber); }
+
+    .dm-notice { display: flex; align-items: flex-start; gap: 11px; margin: 16px 0; padding: 12px 14px; border: 1px solid #f0dfbd; border-radius: 13px; background: var(--amber-soft); color: #77501c; font-size: 11px; line-height: 1.95; }
+    .dm-notice-icon { display: grid; place-items: center; width: 21px; height: 21px; flex: 0 0 auto; border-radius: 50%; background: #f0dfbd; color: #825512; font-size: 13px; font-weight: 900; }
+    .dm-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 19px; }
+    .dm-metric { display: flex; align-items: center; gap: 11px; min-height: 67px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .dm-metric-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 11px; background: var(--blue-soft); color: var(--blue); font-size: 16px; font-weight: 800; }
+    .dm-metric:nth-child(2) .dm-metric-icon { background: var(--teal-soft); color: var(--teal); }
+    .dm-metric:nth-child(3) .dm-metric-icon { background: #f3efff; color: #7558ce; }
+    .dm-metric strong { display: block; font-size: 12px; }
+    .dm-metric small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+
+    .dm-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 5px; border: 1px solid var(--line); border-radius: 14px; background: #eaf0f7; scrollbar-width: thin; }
+    .dm-tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 130px; padding: 10px 15px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 700; white-space: nowrap; transition: .18s ease; }
+    .dm-tab:hover { color: var(--ink); background: rgba(255, 255, 255, .68); }
+    .dm-tab[aria-selected="true"] { border-color: #e0e7f2; background: #fff; color: var(--blue); box-shadow: 0 2px 7px rgba(23, 43, 77, .06); }
+    .dm-tab-icon { font-size: 15px; }
+    .dm-panel { margin-top: 14px; }
+    .dm-workspace { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(245px, .75fr); gap: 14px; align-items: start; }
+    .dm-card { min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 4px 17px rgba(23, 43, 77, .035); }
+    .dm-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 17px; border-bottom: 1px solid #edf1f6; }
+    .dm-card-head h2, .dm-card-head h3 { margin: 0; font-size: 13px; }
+    .dm-card-head p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
+    .dm-status-chip { padding: 6px 9px; border-color: #d8eee9; background: #f1fbf8; color: #267768; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .dm-status-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #31ae91; }
+    .dm-transcript { display: flex; flex-direction: column; gap: 11px; max-height: 360px; min-height: 190px; overflow-y: auto; padding: 16px; background: #fbfcfe; }
+    .dm-message { max-width: 92%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .dm-message.user { align-self: flex-start; max-width: 85%; border-color: #dce5ff; border-start-start-radius: 4px; background: #f3f6ff; }
+    .dm-message.assistant { align-self: flex-end; border-start-end-radius: 4px; }
+    .dm-message-label { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; color: var(--muted); font-size: 9px; font-weight: 700; }
+    .dm-ai-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+    .dm-message p { margin: 0; font-size: 11px; line-height: 2; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .dm-citations { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .dm-citation { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 8px; border: 1px solid #dce6f4; border-radius: 8px; background: #f7faff; color: #34558f; cursor: pointer; font-size: 9px; text-align: start; }
+    .dm-citation:hover { border-color: #aabde3; background: #f0f5ff; }
+    .dm-citation-mark { display: grid; place-items: center; width: 16px; height: 16px; flex: 0 0 auto; border-radius: 5px; background: #e7edff; color: var(--blue); font-weight: 800; }
+    .dm-prompts { display: flex; flex-wrap: wrap; gap: 7px; padding: 11px 15px 4px; }
+    .dm-prompt { padding: 7px 10px; border: 1px solid #e0e8f3; border-radius: 999px; background: #fff; color: var(--muted); cursor: pointer; font-size: 9px; transition: .18s ease; }
+    .dm-prompt:hover { border-color: #b5c6ee; color: var(--blue); background: #f7f9ff; }
+    .dm-question-form { display: flex; gap: 8px; padding: 12px 15px 15px; }
+    .dm-question-input { width: 100%; min-width: 0; min-height: 42px; padding: 10px 12px; border: 1px solid #dfe6ef; border-radius: 11px; background: #fff; color: var(--ink); font-size: 11px; }
+    .dm-question-input::placeholder { color: #9aa6b7; }
+    .dm-send { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 88px; padding: 9px 13px; border: 0; border-radius: 11px; background: var(--blue); color: #fff; cursor: pointer; font-size: 11px; font-weight: 700; transition: .18s ease; }
+    .dm-send:hover { background: var(--blue-dark); transform: translateY(-1px); }
+    .dm-aside-body { padding: 13px; }
+    .dm-source-note { margin: 0 0 10px; padding: 9px 10px; border-radius: 9px; background: #f6f8fc; color: var(--muted); font-size: 9px; line-height: 1.8; }
+    .dm-source-list { display: grid; gap: 8px; }
+    .dm-source-item { width: 100%; display: flex; align-items: flex-start; gap: 9px; padding: 10px; border: 1px solid #e7edf5; border-radius: 10px; background: #fff; cursor: pointer; text-align: start; transition: .18s ease; }
+    .dm-source-item:hover { border-color: #becdf0; background: #fafbff; }
+    .dm-file-icon { display: grid; place-items: center; width: 30px; height: 33px; flex: 0 0 auto; border-radius: 8px; background: #fff0ed; color: #d86a54; font-size: 9px; font-weight: 900; }
+    .dm-source-copy { min-width: 0; }
+    .dm-source-copy strong { display: block; font-size: 10px; line-height: 1.8; }
+    .dm-source-copy small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; line-height: 1.7; }
+    .dm-source-state { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; color: #40816e; font-size: 8px; }
+    .dm-source-state::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #4daf91; }
+    .dm-access-note { display: flex; gap: 8px; margin-top: 11px; padding: 10px; border: 1px dashed #d6deea; border-radius: 10px; color: var(--muted); font-size: 9px; line-height: 1.85; }
+    .dm-access-mark { flex: 0 0 auto; color: var(--blue); font-weight: 900; }
+    .dm-flow-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 13px; }
+    .dm-flow-step { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--muted); }
+    .dm-flow-number { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 auto; border-radius: 8px; background: var(--blue-soft); color: var(--blue); font-size: 10px; font-weight: 900; }
+    .dm-flow-step strong { display: block; color: var(--ink); font-size: 9px; line-height: 1.6; }
+    .dm-flow-step small { display: block; margin-top: 2px; font-size: 8px; line-height: 1.5; }
+
+    .dm-library-toolbar { display: flex; flex-wrap: wrap; gap: 9px; padding: 14px; border-bottom: 1px solid #edf1f6; }
+    .dm-library-search, .dm-library-filter { min-height: 39px; padding: 8px 11px; border: 1px solid #dfe6ef; border-radius: 10px; background: #fff; color: var(--ink); font-size: 10px; }
+    .dm-library-search { flex: 1 1 200px; }
+    .dm-library-filter { flex: 0 0 180px; }
+    .dm-library-list { display: grid; gap: 9px; padding: 14px; }
+    .dm-doc-row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e7edf5; border-radius: 12px; background: #fff; }
+    .dm-doc-main { flex: 1; min-width: 0; }
+    .dm-doc-main strong { display: block; font-size: 11px; line-height: 1.8; }
+    .dm-doc-main small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; line-height: 1.7; }
+    .dm-doc-pill { padding: 5px 8px; border-radius: 999px; background: #eef6f3; color: #39816e; font-size: 8px; white-space: nowrap; }
+    .dm-library-empty { padding: 24px 14px; color: var(--muted); text-align: center; font-size: 11px; }
+    .dm-library-foot { padding: 0 14px 14px; color: var(--muted); font-size: 9px; line-height: 1.8; }
+
+    .dm-flow-panel { padding: clamp(16px, 3vw, 28px); }
+    .dm-flow-panel h2 { margin: 0 0 7px; font-size: 16px; }
+    .dm-flow-intro { margin: 0 0 18px; color: var(--muted); font-size: 11px; line-height: 1.9; }
+    .dm-flow-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+    .dm-flow-card { min-height: 165px; padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: linear-gradient(150deg, #fff, #f8faff); cursor: pointer; text-align: start; transition: .18s ease; }
+    .dm-flow-card:hover, .dm-flow-card[aria-pressed="true"] { border-color: #adc1ef; box-shadow: 0 6px 20px rgba(49, 94, 232, .08); transform: translateY(-2px); }
+    .dm-flow-card-num { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 12px; border-radius: 9px; background: var(--blue-soft); color: var(--blue); font-size: 11px; font-weight: 900; }
+    .dm-flow-card h3 { margin: 0 0 6px; font-size: 11px; }
+    .dm-flow-card p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.9; }
+    .dm-flow-detail { margin-top: 13px; padding: 12px 14px; border-inline-start: 3px solid var(--teal); border-radius: 9px; background: #f0faf7; color: #426b64; font-size: 10px; line-height: 1.9; }
+    .dm-footer-note { margin: 16px 2px 0; color: var(--faint); font-size: 9px; line-height: 1.85; text-align: center; }
+
+    .dm-modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(19, 35, 61, .38); }
+    .dm-modal { width: min(100%, 520px); max-height: min(84vh, 620px); overflow: auto; padding: 18px; border: 1px solid #e0e8f2; border-radius: 16px; background: #fff; box-shadow: 0 22px 75px rgba(15, 34, 62, .22); }
+    .dm-modal-head { display: flex; align-items: flex-start; gap: 12px; }
+    .dm-modal-head h2 { flex: 1; margin: 0; font-size: 14px; line-height: 1.8; }
+    .dm-modal-close { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 9px; background: #fff; cursor: pointer; font-size: 17px; }
+    .dm-modal-meta { margin: 10px 0; color: var(--muted); font-size: 10px; }
+    .dm-modal-excerpt { padding: 13px; border: 1px solid #e7edf5; border-radius: 11px; background: #f8fafd; color: #42526b; font-size: 11px; line-height: 2; }
+    .dm-modal-warning { margin: 12px 0 0; color: #91651f; font-size: 9px; line-height: 1.8; }
+
+    @media (max-width: 900px) {
+      .dm-hero { grid-template-columns: minmax(0, 1fr) 170px; }
+      .dm-workspace { grid-template-columns: minmax(0, 1fr); }
+      .dm-source-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dm-access-note { margin-top: 9px; }
+      .dm-flow-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .dm-app { padding: 11px 10px 18px; }
+      .dm-header { flex-wrap: wrap; gap: 9px; margin-bottom: 12px; }
+      .dm-logo { width: 39px; height: 39px; border-radius: 12px; }
+      .dm-brand strong { font-size: 13px; }
+      .dm-brand small { font-size: 9px; }
+      .dm-header-spacer { flex: 1 0 100%; height: 0; }
+      .dm-demo-chip { order: 2; flex: 1; justify-content: flex-start; padding: 7px 9px; font-size: 9px; }
+      .dm-lang-btn { order: 3; min-width: 49px; padding: 7px 9px; font-size: 10px; }
+      .dm-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 20px 16px; border-radius: 17px; }
+      .dm-hero-visual { display: none; }
+      .dm-hero h1 { margin-top: 10px; font-size: 23px; }
+      .dm-hero p { font-size: 11px; }
+      .dm-notice { padding: 10px; font-size: 9px; }
+      .dm-metrics { grid-template-columns: 1fr; gap: 7px; margin: 12px 0; }
+      .dm-metric { min-height: 56px; padding: 9px 11px; }
+      .dm-metric-icon { width: 32px; height: 32px; }
+      .dm-tabs { gap: 3px; }
+      .dm-tab { min-width: 108px; padding: 9px 10px; font-size: 10px; }
+      .dm-card-head { align-items: flex-start; padding: 12px; }
+      .dm-card-head h2, .dm-card-head h3 { font-size: 11px; }
+      .dm-status-chip { font-size: 8px; }
+      .dm-transcript { max-height: 300px; min-height: 165px; padding: 11px; }
+      .dm-message { max-width: 98%; padding: 9px 10px; }
+      .dm-message p { font-size: 10px; }
+      .dm-prompts { padding: 10px 10px 2px; }
+      .dm-prompt { font-size: 8px; }
+      .dm-question-form { padding: 10px; }
+      .dm-send { min-width: 72px; padding-inline: 9px; font-size: 10px; }
+      .dm-source-list { grid-template-columns: 1fr; }
+      .dm-flow-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dm-flow-step { padding: 8px; }
+      .dm-library-toolbar { padding: 10px; }
+      .dm-library-filter { flex: 1 1 100%; }
+      .dm-library-list { padding: 10px; }
+      .dm-doc-row { align-items: flex-start; padding: 10px; }
+      .dm-doc-pill { font-size: 7px; }
+      .dm-flow-cards { grid-template-columns: 1fr; }
+      .dm-flow-card { min-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dm-app">
+    <header class="dm-header">
+      <div class="dm-logo" aria-hidden="true">V</div>
+      <div class="dm-brand">
+        <strong>VIRA <span style="color:#315ee8">DocMind</span> AI</strong>
+        <small data-fa="دستیار مفهومیِ دانش و اسناد سازمانی" data-en="Enterprise document and knowledge intelligence concept">دستیار مفهومیِ دانش و اسناد سازمانی</small>
+      </div>
+      <div class="dm-header-spacer"></div>
+      <span class="dm-demo-chip"><i class="dm-demo-dot" aria-hidden="true"></i><span data-fa="دموی مفهومی · داده ساختگی" data-en="Concept demo · fictional data">دموی مفهومی · داده ساختگی</span></span>
+      <button class="dm-lang-btn" id="language-toggle" type="button" aria-label="Switch language" data-fa-aria="تغییر زبان" data-en-aria="Switch language">EN</button>
+    </header>
+
+    <main>
+      <section class="dm-hero" aria-labelledby="demo-title">
+        <div>
+          <div class="dm-eyebrow" data-fa="دانش سازمانی، قابل جست‌وجو" data-en="Searchable organizational knowledge">دانش سازمانی، قابل جست‌وجو</div>
+          <h1 id="demo-title" data-fa="پاسخ از دل اسناد، همراه با منبع" data-en="Answers from your documents, with sources">پاسخ از دل اسناد، همراه با منبع</h1>
+          <p data-fa="یک نمونه تعاملی از مسیر پرسش طبیعی، بازیابی از اسناد مجاز و نمایش ارجاع. محتوای این صفحه ساختگی است و به سامانه واقعی یا مخزن سازمانی متصل نیست." data-en="A concept demo of natural-language questions, retrieval from authorized documents, and source citations. All content here is fictional; this page is not connected to a live product or document repository.">یک نمونه تعاملی از مسیر پرسش طبیعی، بازیابی از اسناد مجاز و نمایش ارجاع. محتوای این صفحه ساختگی است و به سامانه واقعی یا مخزن سازمانی متصل نیست.</p>
+        </div>
+        <div class="dm-hero-visual" aria-hidden="true">
+          <div class="dm-orbit">
+            <div class="dm-orbit-core">D</div>
+            <span class="dm-orbit-node n1">AI</span>
+            <span class="dm-orbit-node n2">§</span>
+            <span class="dm-orbit-node n3">文</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="dm-notice" role="note">
+        <span class="dm-notice-icon" aria-hidden="true">!</span>
+        <span data-fa="این دمو مفهومی است: اسناد، پرسش‌ها و پاسخ‌ها ساختگی‌اند؛ این صفحه جست‌وجو یا پردازش واقعی انجام نمی‌دهد. RAG می‌تواند پاسخ بی‌پشتوانه را کاهش دهد، اما صحت پاسخ را تضمین نمی‌کند؛ قابلیت‌ها و معیارها باید در کشف و پایلوت اعتبارسنجی شوند." data-en="Concept only: documents, questions, and answers are fictional; this page does not perform live retrieval or processing. RAG can reduce unsupported answers but cannot guarantee correctness; capabilities and metrics must be validated during discovery and pilot.">این دمو مفهومی است: اسناد، پرسش‌ها و پاسخ‌ها ساختگی‌اند؛ این صفحه جست‌وجو یا پردازش واقعی انجام نمی‌دهد. RAG می‌تواند پاسخ بی‌پشتوانه را کاهش دهد، اما صحت پاسخ را تضمین نمی‌کند؛ قابلیت‌ها و معیارها باید در کشف و پایلوت اعتبارسنجی شوند.</span>
+      </div>
+
+      <section class="dm-metrics" aria-label="Demo overview" data-fa-aria="خلاصه دموی محصول" data-en-aria="Demo overview">
+        <article class="dm-metric"><span class="dm-metric-icon" aria-hidden="true">⌕</span><div><strong data-fa="پرسش به زبان طبیعی" data-en="Natural-language questions">پرسش به زبان طبیعی</strong><small data-fa="تعامل نمایشی با چند پرسش نمونه" data-en="Try a few example questions">تعامل نمایشی با چند پرسش نمونه</small></div></article>
+        <article class="dm-metric"><span class="dm-metric-icon" aria-hidden="true">§</span><div><strong data-fa="ارجاع قابل بررسی" data-en="Reviewable citations">ارجاع قابل بررسی</strong><small data-fa="بازکردن سند و قطعه نمونه" data-en="Open a fictional source excerpt">بازکردن سند و قطعه نمونه</small></div></article>
+        <article class="dm-metric"><span class="dm-metric-icon" aria-hidden="true">⌂</span><div><strong data-fa="استقرار درون‌سازمانی" data-en="On-premise deployment">استقرار درون‌سازمانی</strong><small data-fa="گزینه‌ای برای بررسی در طراحی راهکار" data-en="An option to assess during solution design">گزینه‌ای برای بررسی در طراحی راهکار</small></div></article>
+      </section>
+
+      <nav class="dm-tabs" role="tablist" aria-label="DocMind demo areas" data-fa-aria="بخش‌های دموی داک‌مایند" data-en-aria="DocMind demo areas">
+        <button class="dm-tab" id="tab-chat" type="button" role="tab" aria-selected="true" aria-controls="panel-chat" data-panel="panel-chat"><span class="dm-tab-icon" aria-hidden="true">✦</span><span data-fa="پرسش و پاسخ" data-en="Ask documents">پرسش و پاسخ</span></button>
+        <button class="dm-tab" id="tab-library" type="button" role="tab" aria-selected="false" aria-controls="panel-library" data-panel="panel-library"><span class="dm-tab-icon" aria-hidden="true">▤</span><span data-fa="کتابخانه نمونه" data-en="Sample library">کتابخانه نمونه</span></button>
+        <button class="dm-tab" id="tab-flow" type="button" role="tab" aria-selected="false" aria-controls="panel-flow" data-panel="panel-flow"><span class="dm-tab-icon" aria-hidden="true">◈</span><span data-fa="مسیر پردازش" data-en="Workflow">مسیر پردازش</span></button>
+      </nav>
+
+      <section class="dm-panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
+        <div class="dm-workspace">
+          <section class="dm-card" aria-labelledby="chat-heading">
+            <div class="dm-card-head">
+              <div><h2 id="chat-heading" data-fa="پرسش از اسناد نمونه" data-en="Ask the sample documents">پرسش از اسناد نمونه</h2><p data-fa="یک پرسش نمونه را انتخاب کنید یا پرسش خود را بنویسید." data-en="Choose a sample question or type your own.">یک پرسش نمونه را انتخاب کنید یا پرسش خود را بنویسید.</p></div>
+              <span class="dm-status-chip" data-fa="مخزن نمایشی" data-en="Demo corpus">مخزن نمایشی</span>
+            </div>
+            <div class="dm-transcript" id="transcript" aria-live="polite" aria-label="Conversation" data-fa-aria="گفت‌وگو" data-en-aria="Conversation"></div>
+            <div class="dm-prompts" aria-label="Example questions">
+              <button class="dm-prompt" type="button" data-prompt="deadline" data-fa="مهلت در سند نمونه چیست؟" data-en="What deadline appears in the sample?">مهلت در سند نمونه چیست؟</button>
+              <button class="dm-prompt" type="button" data-prompt="versions" data-fa="اگر دو نسخه متفاوت باشند چه؟" data-en="What if two versions conflict?">اگر دو نسخه متفاوت باشند چه؟</button>
+              <button class="dm-prompt" type="button" data-prompt="unsupported" data-fa="یک سؤال خارج از اسناد نمونه" data-en="Ask something outside the sample">یک سؤال خارج از اسناد نمونه</button>
+            </div>
+            <form class="dm-question-form" id="question-form">
+              <input class="dm-question-input" id="question-input" type="text" autocomplete="off" maxlength="240" placeholder="مثلاً: مهلت بررسی پرونده در دستورالعمل نمونه چیست؟" aria-label="Question" data-fa-aria="پرسش" data-en-aria="Question">
+              <button class="dm-send" type="submit"><span aria-hidden="true">➤</span><span data-fa="پرسیدن" data-en="Ask">پرسیدن</span></button>
+            </form>
+          </section>
+
+          <aside class="dm-card" aria-labelledby="sources-heading">
+            <div class="dm-card-head"><div><h3 id="sources-heading" data-fa="منابع ساختگیِ این دمو" data-en="Fictional demo sources">منابع ساختگیِ این دمو</h3><p data-fa="برای دیدن قطعه و فراداده روی هر سند بزنید." data-en="Select a document to inspect its sample excerpt.">برای دیدن قطعه و فراداده روی هر سند بزنید.</p></div><span class="dm-status-chip" data-fa="۳ نمونه" data-en="3 samples">۳ نمونه</span></div>
+            <div class="dm-aside-body">
+              <p class="dm-source-note" data-fa="این عنوان‌ها و متن‌ها واقعی نیستند؛ فقط برای نمایش ارجاع و بازبینی منبع ساخته شده‌اند." data-en="These titles and excerpts are not real; they only demonstrate citation and source review.">این عنوان‌ها و متن‌ها واقعی نیستند؛ فقط برای نمایش ارجاع و بازبینی منبع ساخته شده‌اند.</p>
+              <div class="dm-source-list" id="source-list"></div>
+              <div class="dm-access-note"><span class="dm-access-mark" aria-hidden="true">✓</span><span data-fa="در طراحی واقعی، مجوز سند باید پیش از بازیابی اعمال شود؛ کنترل دسترسی این صفحه صرفاً توضیحی است و شبیه‌سازی نمی‌شود." data-en="In a real design, document permissions should be enforced before retrieval. This page explains the idea but does not simulate access control.">در طراحی واقعی، مجوز سند باید پیش از بازیابی اعمال شود؛ کنترل دسترسی این صفحه صرفاً توضیحی است و شبیه‌سازی نمی‌شود.</span></div>
+            </div>
+          </aside>
+        </div>
+        <div class="dm-flow-strip" aria-label="Illustrative processing steps">
+          <div class="dm-flow-step"><span class="dm-flow-number">۱</span><div><strong data-fa="ورود و استخراج" data-en="Ingest and extract">ورود و استخراج</strong><small data-fa="فایل و متن" data-en="Files and text">فایل و متن</small></div></div>
+          <div class="dm-flow-step"><span class="dm-flow-number">۲</span><div><strong data-fa="OCR و فراداده" data-en="OCR and metadata">OCR و فراداده</strong><small data-fa="نمونه‌سازی فارسی" data-en="Persian-aware processing">نمونه‌سازی فارسی</small></div></div>
+          <div class="dm-flow-step"><span class="dm-flow-number">۳</span><div><strong data-fa="فیلتر مجوز" data-en="Permission filter">فیلتر مجوز</strong><small data-fa="پیش از بازیابی" data-en="Before retrieval">پیش از بازیابی</small></div></div>
+          <div class="dm-flow-step"><span class="dm-flow-number">۴</span><div><strong data-fa="پاسخ و استناد" data-en="Answer and citation">پاسخ و استناد</strong><small data-fa="نیازمند ارزیابی" data-en="Requires validation">نیازمند ارزیابی</small></div></div>
+        </div>
+      </section>
+
+      <section class="dm-panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+        <div class="dm-card">
+          <div class="dm-card-head"><div><h2 data-fa="کتابخانه اسناد نمایشی" data-en="Illustrative document library">کتابخانه اسناد نمایشی</h2><p data-fa="جست‌وجو و فیلتر محلی روی سه سند ساختگی؛ هیچ فایلی بارگذاری نمی‌شود." data-en="Search and filter three fictional records locally. No files are uploaded.">جست‌وجو و فیلتر محلی روی سه سند ساختگی؛ هیچ فایلی بارگذاری نمی‌شود.</p></div><span class="dm-status-chip" data-fa="محتوای آزمایشی" data-en="Sample content">محتوای آزمایشی</span></div>
+          <div class="dm-library-toolbar">
+            <input class="dm-library-search" id="library-search" type="search" placeholder="جست‌وجو در عنوان سند..." aria-label="Search sample documents" data-fa-aria="جست‌وجو در اسناد نمونه" data-en-aria="Search sample documents">
+            <select class="dm-library-filter" id="library-filter" aria-label="Filter documents" data-fa-aria="فیلتر اسناد" data-en-aria="Filter documents">
+              <option value="all" data-fa="همه دسته‌ها" data-en="All categories">همه دسته‌ها</option>
+              <option value="policy" data-fa="بخشنامه و آیین‌نامه" data-en="Policies and regulations">بخشنامه و آیین‌نامه</option>
+              <option value="process" data-fa="فرایند و مکاتبه" data-en="Process and correspondence">فرایند و مکاتبه</option>
+              <option value="security" data-fa="دسترسی و حاکمیت" data-en="Access and governance">دسترسی و حاکمیت</option>
+            </select>
+          </div>
+          <div class="dm-library-list" id="library-list"></div>
+          <div class="dm-library-empty" id="library-empty" hidden data-fa="سندی با این جست‌وجو پیدا نشد." data-en="No sample documents matched that search.">سندی با این جست‌وجو پیدا نشد.</div>
+          <p class="dm-library-foot" data-fa="در محصول واقعی، فرمت‌های ورودی، کیفیت OCR، نسخه‌بندی، وضعیت پردازش و همگام‌سازی نمایه باید برای مخزن منتخب ارزیابی شوند." data-en="For a real deployment, validate supported formats, OCR quality, versioning, processing status, and index refresh against the selected repository.">در محصول واقعی، فرمت‌های ورودی، کیفیت OCR، نسخه‌بندی، وضعیت پردازش و همگام‌سازی نمایه باید برای مخزن منتخب ارزیابی شوند.</p>
+        </div>
+      </section>
+
+      <section class="dm-panel" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" hidden>
+        <div class="dm-card dm-flow-panel">
+          <h2 data-fa="از فایل سازمانی تا پاسخ قابل بازبینی" data-en="From an organizational file to a reviewable answer">از فایل سازمانی تا پاسخ قابل بازبینی</h2>
+          <p class="dm-flow-intro" data-fa="این مسیر یک طرح مفهومی است؛ ترتیب و فناوری نهایی باید با نمونه داده، محدودیت شبکه و سیاست‌های مشتری اعتبارسنجی شود." data-en="This is a conceptual workflow. The final sequence and technology should be validated against real sample data, network constraints, and customer policy.">این مسیر یک طرح مفهومی است؛ ترتیب و فناوری نهایی باید با نمونه داده، محدودیت شبکه و سیاست‌های مشتری اعتبارسنجی شود.</p>
+          <div class="dm-flow-cards" id="flow-cards">
+            <button class="dm-flow-card" type="button" aria-pressed="true" data-flow="ingest"><span class="dm-flow-card-num">۰۱</span><h3 data-fa="دریافت و آماده‌سازی" data-en="Ingest and prepare">دریافت و آماده‌سازی</h3><p data-fa="اعتبارسنجی ورودی، استخراج متن و ثبت فراداده نسخه‌دار." data-en="Validate inputs, extract text, and record versioned metadata.">اعتبارسنجی ورودی، استخراج متن و ثبت فراداده نسخه‌دار.</p></button>
+            <button class="dm-flow-card" type="button" aria-pressed="false" data-flow="parse"><span class="dm-flow-card-num">۰۲</span><h3 data-fa="OCR و ساختار سند" data-en="OCR and document structure">OCR و ساختار سند</h3><p data-fa="خواندن اسکن فارسی و حفظ عنوان، صفحه، ماده و بند؛ نیازمند آزمون روی نمونه واقعی." data-en="Read Persian scans and preserve headings, pages, clauses, and items; test on real samples.">خواندن اسکن فارسی و حفظ عنوان، صفحه، ماده و بند؛ نیازمند آزمون روی نمونه واقعی.</p></button>
+            <button class="dm-flow-card" type="button" aria-pressed="false" data-flow="retrieve"><span class="dm-flow-card-num">۰۳</span><h3 data-fa="مجوز و بازیابی" data-en="Permissions and retrieval">مجوز و بازیابی</h3><p data-fa="فیلتر دسترسی پیش از جست‌وجوی ترکیبی و گردآوری شواهد مرتبط." data-en="Apply access filters before hybrid search and evidence collection.">فیلتر دسترسی پیش از جست‌وجوی ترکیبی و گردآوری شواهد مرتبط.</p></button>
+            <button class="dm-flow-card" type="button" aria-pressed="false" data-flow="answer"><span class="dm-flow-card-num">۰۴</span><h3 data-fa="پاسخ، استناد و ممیزی" data-en="Answer, cite, and audit">پاسخ، استناد و ممیزی</h3><p data-fa="نمایش منبع و نسخه، امتناع در نبود شاهد و ثبت رویداد طبق سیاست سازمان." data-en="Show source and version, abstain without evidence, and log according to policy.">نمایش منبع و نسخه، امتناع در نبود شاهد و ثبت رویداد طبق سیاست سازمان.</p></button>
+          </div>
+          <div class="dm-flow-detail" id="flow-detail" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <p class="dm-footer-note" data-fa="دموی تعاملیِ سمت مرورگر؛ داده‌ها ارسال نمی‌شوند. ظرفیت، دقت، سخت‌افزار، مدل/مجوز، SLA و قیمت در این نمونه ادعا نشده و نیازمند بررسی و توافق جداگانه است." data-en="Browser-only interactive concept; no data is transmitted. Capacity, accuracy, hardware, model/license, SLA, and pricing are not claimed here and require separate validation and agreement.">دموی تعاملیِ سمت مرورگر؛ داده‌ها ارسال نمی‌شوند. ظرفیت، دقت، سخت‌افزار، مدل/مجوز، SLA و قیمت در این نمونه ادعا نشده و نیازمند بررسی و توافق جداگانه است.</p>
+    </main>
+  </div>
+
+  <div class="dm-modal-backdrop" id="source-modal" hidden>
+    <section class="dm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="dm-modal-head"><h2 id="modal-title"></h2><button class="dm-modal-close" id="modal-close" type="button" aria-label="Close" data-fa-aria="بستن" data-en-aria="Close">×</button></div>
+      <div class="dm-modal-meta" id="modal-meta"></div>
+      <div class="dm-modal-excerpt" id="modal-excerpt"></div>
+      <p class="dm-modal-warning" data-fa="این قطعه، سند واقعی نیست؛ صرفاً برای نشان‌دادن الگوی ارجاع در دمو قرار داده شده است." data-en="This is not a real document excerpt; it is included only to demonstrate a citation pattern.">این قطعه، سند واقعی نیست؛ صرفاً برای نشان‌دادن الگوی ارجاع در دمو قرار داده شده است.</p>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const copy = {
+        fa: {
+          askLabel: 'پرسش نمونه', answerLabel: 'پاسخ نمایشی', you: 'شما', source: 'منبع نمونه',
+          defaultQuestion: 'مهلت بررسی پرونده در دستورالعمل نمونه چیست؟',
+          defaultAnswer: 'در این سند ساختگی، ماده ۴ می‌گوید پرونده کامل پس از دریافت به واحد بررسی ارجاع می‌شود. این پاسخ فقط برای نمایش ارجاع است و درباره فرایند واقعی هیچ سازمانی اطلاعاتی نمی‌دهد.',
+          deadlineAnswer: 'در سند ساختگیِ نمایش‌داده‌شده، ماده ۴ یک بازه پنج روز کاری را برای بررسی پرونده کامل ذکر می‌کند. این عدد صرفاً بخشی از داده نمونه است و هیچ SLA یا زمان واقعی را نشان نمی‌دهد.',
+          versionsAnswer: 'دو نسخه ساختگی با تاریخ‌های متفاوت در کتابخانه نمونه دیده می‌شود. بدون سیاست مصوبِ مرجعیت نسخه و تأیید مالک سند، پاسخ قطعی نمی‌دهم؛ در محصول واقعی باید تعارض نسخه‌ها برای بازبینی علامت‌گذاری شود.',
+          accessAnswer: 'در طراحی واقعی، ابتدا باید مجوز کاربر بر مجموعه و سند اعمال شود و سپس بازیابی انجام گیرد. این دموی محلی احراز هویت یا کنترل دسترسی واقعی ندارد.',
+          noEvidence: 'در اسناد ساختگیِ این دمو شاهد کافی برای این پرسش پیدا نشد؛ بنابراین پاسخ مستند ارائه نمی‌کنم و از حدس‌زدن خودداری می‌کنم.',
+          cited: 'بازکردن قطعه استناد', noResults: 'سندی با این جست‌وجو پیدا نشد.',
+          stepDetail: {
+            ingest: 'پس از تعیین مالک و سیاست نگهداری، ورودی‌ها اعتبارسنجی می‌شوند؛ فایل خراب، رمزدار یا ناشناخته باید به مسیر بررسی انسانی برود.',
+            parse: 'استخراج متن و OCR باید روی انواع سند واقعی آزموده شود. قطعه‌بندی باید عنوان، شماره صفحه و ساختار ماده/بند را تا حد امکان نگه دارد.',
+            retrieve: 'قواعد ACL/RBAC باید قبل از تولید پاسخ اعمال شوند. جست‌وجوی واژگانی و معنایی و بازرتبه‌بندی، گزینه‌هایی برای ارزیابی در پایلوت‌اند.',
+            answer: 'پاسخ باید همراه منبع قابل بازبینی باشد؛ در نبود شاهد کافی، امتناع روشن بهتر از حدس است. لاگ‌ها نیز باید با سیاست حریم خصوصی سازمان تنظیم شوند.'
+          }
+        },
+        en: {
+          askLabel: 'Sample question', answerLabel: 'Demo answer', you: 'You', source: 'Sample source',
+          defaultQuestion: 'What is the review period in the sample procedure?',
+          defaultAnswer: 'In this fictional document, Article 4 says a complete case is referred to the review unit after receipt. This answer only demonstrates citations and does not describe any real organization’s process.',
+          deadlineAnswer: 'The fictional sample shown here mentions five business days in Article 4 for reviewing a complete case. This number is sample data only and is not a real service-level commitment.',
+          versionsAnswer: 'Two fictional versions with different dates appear in the sample library. Without an approved source-of-truth policy and document-owner confirmation, I will not provide a definitive answer; a real product should flag version conflicts for review.',
+          accessAnswer: 'A real design should apply the user’s permissions to collections and documents before retrieval. This local demo has no real authentication or access control.',
+          noEvidence: 'I could not find enough evidence for this question in the fictional demo documents, so I will not provide a sourced answer or guess.',
+          cited: 'Open cited excerpt', noResults: 'No sample documents matched that search.',
+          stepDetail: {
+            ingest: 'After owners and retention rules are defined, inputs are validated. Damaged, encrypted, or unknown files should go to a human review path.',
+            parse: 'Text extraction and OCR must be tested on representative real documents. Chunking should preserve headings, page numbers, and clause structure where possible.',
+            retrieve: 'ACL/RBAC policies must be enforced before answer generation. Lexical and semantic search plus reranking are options to evaluate during a pilot.',
+            answer: 'Answers should include reviewable sources; a clear abstention is safer than guessing when evidence is insufficient. Logs must follow the organization’s privacy policy.'
+          }
+        }
+      };
+
+      const documents = [
+        {
+          id: 'procedure', category: 'process', type: { fa: 'دستورالعمل نمونه', en: 'Sample procedure' },
+          title: { fa: 'دستورالعمل گردش پرونده — نسخه نمایشی', en: 'Case Routing Procedure — Demo Version' },
+          meta: { fa: 'ماده ۴ · صفحه ۳ · نسخه ۱.۰', en: 'Article 4 · Page 3 · Version 1.0' },
+          excerpt: { fa: '«پس از دریافت پرونده کامل، واحد بررسی نتیجه اولیه را حداکثر ظرف پنج روز کاری ثبت می‌کند.» این متن صرفاً برای نمایش ساختگی است.', en: '“After receiving a complete case, the review unit records an initial result within five business days.” This sentence is fictional demo content only.' }
+        },
+        {
+          id: 'bylaw', category: 'policy', type: { fa: 'آیین‌نامه نمونه', en: 'Sample regulation' },
+          title: { fa: 'آیین‌نامه مدیریت مکاتبات — نمونه', en: 'Correspondence Management Bylaw — Sample' },
+          meta: { fa: 'بند ۲ · صفحه ۵ · نسخه ۲.۱', en: 'Clause 2 · Page 5 · Version 2.1' },
+          excerpt: { fa: '«نسخه معتبر هر مکاتبه باید توسط مالک فرایند مشخص و تاریخ اجرا در فراداده ثبت شود.» متن و مشخصات این سند ساختگی است.', en: '“The authoritative version of each correspondence record should be designated by its process owner, with an effective date recorded in metadata.” This document and its details are fictional.' }
+        },
+        {
+          id: 'access', category: 'security', type: { fa: 'سیاست نمونه', en: 'Sample policy' },
+          title: { fa: 'سیاست دسترسی و نگهداری اسناد — نمونه', en: 'Document Access and Retention Policy — Sample' },
+          meta: { fa: 'ماده ۲ · صفحه ۲ · نسخه ۱.۲', en: 'Article 2 · Page 2 · Version 1.2' },
+          excerpt: { fa: '«دسترسی به هر مجموعه سند باید بر مبنای نقش سازمانی و پس از تأیید مالک مجموعه اعطا شود.» این متن واقعی نیست.', en: '“Access to each document collection should be granted according to organizational role and after collection-owner approval.” This excerpt is not real.' }
+        }
+      ];
+
+      let language = 'fa';
+      let activeFlow = 'ingest';
+      const conversation = [];
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const t = (key) => copy[language][key];
+      const localized = (value) => value[language] || value.fa;
+
+      function setStaticCopy() {
+        $$('[data-fa][data-en]').forEach((element) => {
+          element.textContent = element.getAttribute(`data-${language}`) || '';
+        });
+        $$('[data-fa-placeholder][data-en-placeholder]').forEach((element) => {
+          element.setAttribute('placeholder', element.getAttribute(`data-${language}-placeholder`) || '');
+        });
+        $$('[data-fa-aria][data-en-aria]').forEach((element) => {
+          element.setAttribute('aria-label', element.getAttribute(`data-${language}-aria`) || '');
+        });
+        document.documentElement.lang = language;
+        document.documentElement.dir = language === 'fa' ? 'rtl' : 'ltr';
+        $('#language-toggle').textContent = language === 'fa' ? 'EN' : 'فارسی';
+        $('#question-input').placeholder = language === 'fa'
+          ? 'مثلاً: مهلت بررسی پرونده در دستورالعمل نمونه چیست؟'
+          : 'e.g. What review period appears in the sample procedure?';
+        $('#library-search').placeholder = language === 'fa'
+          ? 'جست‌وجو در عنوان سند...'
+          : 'Search document titles...';
+        renderConversation();
+        renderSources();
+        renderLibrary();
+        renderFlowDetail();
+      }
+
+      function makeMessage(role, text, sourceIds = []) {
+        const message = document.createElement('article');
+        message.className = `dm-message ${role}`;
+        const label = document.createElement('div');
+        label.className = 'dm-message-label';
+        if (role === 'assistant') {
+          const dot = document.createElement('span');
+          dot.className = 'dm-ai-dot';
+          dot.setAttribute('aria-hidden', 'true');
+          label.append(dot);
+          label.append(document.createTextNode(t('answerLabel')));
+        } else {
+          label.textContent = t('you');
+        }
+        const paragraph = document.createElement('p');
+        paragraph.textContent = typeof text === 'string' ? text : localized(text);
+        message.append(label, paragraph);
+        if (sourceIds.length) {
+          const citations = document.createElement('div');
+          citations.className = 'dm-citations';
+          sourceIds.forEach((id, index) => {
+            const item = documents.find((documentItem) => documentItem.id === id);
+            if (!item) return;
+            const button = document.createElement('button');
+            button.className = 'dm-citation';
+            button.type = 'button';
+            button.addEventListener('click', () => openSource(id));
+            const marker = document.createElement('span');
+            marker.className = 'dm-citation-mark';
+            marker.textContent = String(index + 1);
+            const labelText = document.createElement('span');
+            labelText.textContent = `${localized(item.title)} · ${localized(item.meta)}`;
+            button.append(marker, labelText);
+            citations.append(button);
+          });
+          message.append(citations);
+        }
+        return message;
+      }
+
+      function renderConversation() {
+        const transcript = $('#transcript');
+        transcript.replaceChildren();
+        conversation.forEach((entry) => {
+          transcript.append(makeMessage(entry.role, entry.text, entry.sources || []));
+        });
+        transcript.scrollTop = transcript.scrollHeight;
+      }
+
+      function renderSources() {
+        const list = $('#source-list');
+        list.replaceChildren();
+        documents.forEach((item) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'dm-source-item';
+          button.addEventListener('click', () => openSource(item.id));
+          const icon = document.createElement('span');
+          icon.className = 'dm-file-icon';
+          icon.textContent = 'PDF';
+          const copyBlock = document.createElement('span');
+          copyBlock.className = 'dm-source-copy';
+          const title = document.createElement('strong');
+          title.textContent = localized(item.title);
+          const meta = document.createElement('small');
+          meta.textContent = localized(item.meta);
+          const state = document.createElement('span');
+          state.className = 'dm-source-state';
+          state.textContent = language === 'fa' ? 'نمایشی · پردازش فرضی' : 'Demo · simulated status';
+          copyBlock.append(title, meta, state);
+          button.append(icon, copyBlock);
+          list.append(button);
+        });
+      }
+
+      function renderLibrary() {
+        const list = $('#library-list');
+        const query = ($('#library-search').value || '').trim().toLocaleLowerCase(language === 'fa' ? 'fa-IR' : 'en-US');
+        const category = $('#library-filter').value;
+        let visible = 0;
+        list.replaceChildren();
+        documents.forEach((item) => {
+          const title = localized(item.title);
+          const meta = localized(item.meta);
+          if ((category !== 'all' && item.category !== category) || !`${title} ${meta}`.toLocaleLowerCase(language === 'fa' ? 'fa-IR' : 'en-US').includes(query)) return;
+          visible += 1;
+          const row = document.createElement('article');
+          row.className = 'dm-doc-row';
+          const icon = document.createElement('span');
+          icon.className = 'dm-file-icon';
+          icon.textContent = 'PDF';
+          const main = document.createElement('div');
+          main.className = 'dm-doc-main';
+          const titleNode = document.createElement('strong');
+          titleNode.textContent = title;
+          const metaNode = document.createElement('small');
+          metaNode.textContent = meta;
+          main.append(titleNode, metaNode);
+          const type = document.createElement('span');
+          type.className = 'dm-doc-pill';
+          type.textContent = localized(item.type);
+          const open = document.createElement('button');
+          open.className = 'dm-citation';
+          open.type = 'button';
+          open.textContent = language === 'fa' ? 'مشاهده' : 'Inspect';
+          open.addEventListener('click', () => openSource(item.id));
+          row.append(icon, main, type, open);
+          list.append(row);
+        });
+        $('#library-empty').hidden = visible > 0;
+      }
+
+      function renderFlowDetail() {
+        $('#flow-detail').textContent = copy[language].stepDetail[activeFlow];
+        $$('[data-flow]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.flow === activeFlow));
+        });
+      }
+
+      function openSource(id) {
+        const item = documents.find((documentItem) => documentItem.id === id);
+        if (!item) return;
+        $('#modal-title').textContent = localized(item.title);
+        $('#modal-meta').textContent = localized(item.meta);
+        $('#modal-excerpt').textContent = localized(item.excerpt);
+        $('#source-modal').hidden = false;
+        $('#modal-close').focus();
+      }
+
+      function closeSource() {
+        $('#source-modal').hidden = true;
+      }
+
+      function makeAnswer(question) {
+        const value = question.toLocaleLowerCase(language === 'fa' ? 'fa-IR' : 'en-US');
+        if (/(مهلت|زمان|روز کاری|deadline|time limit|business day)/i.test(value)) {
+          return { text: copy[language].deadlineAnswer, sources: ['procedure'] };
+        }
+        if (/(نسخه|تعارض|متفاوت|version|conflict|different)/i.test(value)) {
+          return { text: copy[language].versionsAnswer, sources: ['bylaw', 'procedure'] };
+        }
+        if (/(دسترسی|مجوز|نقش|access|permission|role)/i.test(value)) {
+          return { text: copy[language].accessAnswer, sources: ['access'] };
+        }
+        return { text: copy[language].noEvidence, sources: [] };
+      }
+
+      function ask(question) {
+        const clean = String(question || '').trim();
+        if (!clean) return;
+        conversation.push({ role: 'user', text: clean });
+        const answer = makeAnswer(clean);
+        conversation.push({ role: 'assistant', text: answer.text, sources: answer.sources });
+        renderConversation();
+        $('#question-input').value = '';
+        $('#question-input').focus();
+      }
+
+      $$('.dm-tab').forEach((button) => {
+        button.addEventListener('click', () => {
+          $$('.dm-tab').forEach((tab) => tab.setAttribute('aria-selected', String(tab === button)));
+          $$('.dm-panel').forEach((panel) => { panel.hidden = panel.id !== button.dataset.panel; });
+          if (button.dataset.panel === 'panel-library') renderLibrary();
+        });
+      });
+
+      $('#language-toggle').addEventListener('click', () => {
+        language = language === 'fa' ? 'en' : 'fa';
+        setStaticCopy();
+      });
+      $('#question-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        ask($('#question-input').value);
+      });
+      $$('.dm-prompt').forEach((button) => {
+        button.addEventListener('click', () => {
+          const key = button.dataset.prompt;
+          const questions = {
+            deadline: { fa: 'مهلت بررسی پرونده در دستورالعمل نمونه چیست؟', en: 'What deadline appears in the sample procedure?' },
+            versions: { fa: 'اگر دو نسخه متفاوت باشند چه؟', en: 'What if two document versions conflict?' },
+            unsupported: { fa: 'ساعت کاری واحد مالی چقدر است؟', en: 'What are the finance team’s office hours?' }
+          };
+          ask(localized(questions[key]));
+        });
+      });
+      $('#library-search').addEventListener('input', renderLibrary);
+      $('#library-filter').addEventListener('change', renderLibrary);
+      $$('#flow-cards [data-flow]').forEach((button) => {
+        button.addEventListener('click', () => {
+          activeFlow = button.dataset.flow;
+          renderFlowDetail();
+        });
+      });
+      $('#modal-close').addEventListener('click', closeSource);
+      $('#source-modal').addEventListener('click', (event) => {
+        if (event.target === $('#source-modal')) closeSource();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeSource();
+      });
+
+      conversation.push({ role: 'user', text: { fa: copy.fa.defaultQuestion, en: copy.en.defaultQuestion } });
+      conversation.push({ role: 'assistant', text: { fa: copy.fa.defaultAnswer, en: copy.en.defaultAnswer }, sources: ['procedure'] });
+      setStaticCopy();
+    })();
+  </script>
+</body>
+</html>

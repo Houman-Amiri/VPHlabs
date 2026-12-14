@@ -194,7 +194,7 @@ router.routeMeta = [
     auth: 'Admin (`requireAuth` + `requireRole("admin")`)',
     body: 'multipart/form-data field html (.html/.htm file; no application-level size cap)',
     summary:
-      'Retains/replaces a deprecated global HTML record for administrative cleanup only; it cannot replace the public four-sector matcher.',
+      'Retains/replaces a deprecated global HTML record for administrative cleanup only; it cannot replace the public multi-sector matcher.',
   },
   {
     method: 'DELETE',

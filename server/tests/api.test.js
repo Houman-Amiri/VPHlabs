@@ -153,11 +153,18 @@ test('GET /api/content/bootstrap returns charter services, charter banners, team
     res.body.data.contents['contact.address_fa'].fa.includes('خیابان سعدی')
   );
   assert.equal(res.body.data.liveInteraction, null);
-  assert.equal(res.body.data.liveInteractionSectors.length, 4);
+  assert.equal(res.body.data.liveInteractionSectors.length, 5);
   assert.equal(
     res.body.data.liveInteractionSectors[0].slug,
     'government'
   );
+  const docmind = res.body.data.liveInteractionSectors.find(
+    (sector) => sector.slug === 'docmind-ai'
+  );
+  assert.ok(docmind);
+  assert.equal(docmind.label_fa, 'ویرا داک‌مایند');
+  assert.equal(docmind.has_html, true);
+  assert.equal(docmind.html_content, undefined);
   assert.equal(
     res.body.data.liveInteractionSectors[0].label_fa,
     'ادارات، سازمان‌ها و بانک‌ها'
@@ -204,7 +211,7 @@ test('Live Interaction HTML: admin upload accepts files larger than the former c
 
   const bootstrap = await request(app).get('/api/content/bootstrap').expect(200);
   assert.equal(bootstrap.body.data.liveInteraction, null);
-  assert.equal(bootstrap.body.data.liveInteractionSectors.length, 4);
+  assert.equal(bootstrap.body.data.liveInteractionSectors.length, 5);
 
   await request(app)
     .post(endpoint)
@@ -245,7 +252,7 @@ test('Live Interaction HTML: admin upload accepts files larger than the former c
 test('Live Interaction Sectors: bilingual sector CRUD, safe links, and HTML previews stay independent', async () => {
   const endpoint = '/api/content/live-interaction/sectors';
   const publicList = await request(app).get(endpoint).expect(200);
-  assert.equal(publicList.body.data.length, 4);
+  assert.equal(publicList.body.data.length, 5);
   assert.equal(publicList.body.data[0].slug, 'government');
   assert.equal(publicList.body.data[0].has_html, false);
   assert.equal(publicList.body.data[0].html_content, undefined);
@@ -264,6 +271,22 @@ test('Live Interaction Sectors: bilingual sector CRUD, safe links, and HTML prev
   assert.ok(government);
   assert.equal(government.label_fa, 'ادارات، سازمان‌ها و بانک‌ها');
   assert.equal(government.label_en, 'Government Offices & Banking');
+
+  const docmind = adminList.body.data.find((sector) => sector.slug === 'docmind-ai');
+  assert.ok(docmind);
+  assert.equal(docmind.label_fa, 'ویرا داک‌مایند');
+  assert.equal(docmind.has_html, true);
+  assert.equal(docmind.html_content, undefined);
+  const seededDocmindPreview = await request(app)
+    .get(`${endpoint}/${docmind.id}/html`)
+    .expect(200);
+  assert.equal(seededDocmindPreview.body.data.file_name, 'vira-docmind-interactive-demo.html');
+  assert.ok(seededDocmindPreview.body.data.html_content.includes('VIRA DocMind AI'));
+  assert.ok(seededDocmindPreview.body.data.html_content.includes('دموی مفهومی'));
+  assert.ok(seededDocmindPreview.body.data.html_content.includes('RAG'));
+  assert.ok(
+    seededDocmindPreview.body.data.html_content.includes('در این سند ساختگی')
+  );
 
   const updated = await request(app)
     .put(`${endpoint}/${government.id}`)
@@ -370,17 +393,36 @@ test('Live Interaction Sectors: bilingual sector CRUD, safe links, and HTML prev
   const afterDelete = await request(app).get(endpoint).expect(200);
   assert.equal(afterDelete.body.data.some((sector) => sector.id === testSectorId), false);
 
+  const adminEditedDocmindHtml = '<!doctype html><p>نسخه ویرایش‌شده توسط ادمین</p>';
+  await request(app)
+    .post(`${endpoint}/${docmind.id}/html`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('html', Buffer.from(adminEditedDocmindHtml), {
+      filename: 'admin-docmind-preview.html',
+      contentType: 'text/html',
+    })
+    .expect(201);
+
   // Startup seeding must not overwrite admin-authored data or recreate deleted rows.
   seedDatabase();
   const afterReseed = await request(app)
     .get(`${endpoint}/admin`)
     .set('Authorization', `Bearer ${adminToken}`)
     .expect(200);
-  assert.equal(afterReseed.body.data.length, 4);
+  assert.equal(afterReseed.body.data.length, 5);
   assert.equal(
     afterReseed.body.data.find((sector) => sector.id === government.id).impact_en,
     'Faster, audited government document workflows'
   );
+  assert.equal(
+    afterReseed.body.data.find((sector) => sector.id === docmind.id).has_html,
+    true
+  );
+  const preservedDocmindHtml = await request(app)
+    .get(`${endpoint}/admin/${docmind.id}/html`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .expect(200);
+  assert.equal(preservedDocmindHtml.body.data.html_content, adminEditedDocmindHtml);
 
   for (const sector of afterReseed.body.data) {
     await request(app)

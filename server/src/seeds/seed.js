@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 const env = require('../config/env');
 const { logger } = require('../config/logger');
@@ -134,6 +136,41 @@ const INITIAL_LIVE_INTERACTION_SECTORS = [
     is_active: true,
   },
 ];
+
+const DOCMIND_LIVE_INTERACTION_SECTOR = {
+  slug: 'docmind-ai',
+  label_fa: 'ویرا داک‌مایند',
+  label_en: 'VIRA DocMind AI',
+  architecture_fa:
+    'دریافت و استخراج اسناد، OCR فارسی، قطعه‌بندی ساختارآگاه و پاسخ مبتنی بر شواهد همراه با ارجاع؛ کنترل مجوز باید پیش از بازیابی اعمال شود.',
+  architecture_en:
+    'Document ingestion and extraction, Persian OCR, structure-aware chunking, and evidence-linked answers with permissions enforced before retrieval.',
+  impact_fa:
+    'کوتاه‌تر شدن مسیر دسترسی به دانش پراکنده و امکان بازبینی منبع؛ نتیجه به کیفیت داده و ارزیابی انسانی وابسته است.',
+  impact_en:
+    'A shorter path to distributed knowledge and reviewable sources; outcomes depend on data quality and human evaluation.',
+  deployment_fa:
+    'استقرار در زیرساخت مشتری قابل بررسی است؛ نیازمندی شبکه، مدل، مجوز و سخت‌افزار در مرحله کشف و پایلوت تعیین می‌شود.',
+  deployment_en:
+    'On-premise deployment can be assessed; network, model, licensing, and hardware requirements should be determined during discovery and pilot.',
+  recommended_slug: 'vira-docmind-ai',
+  recommended_name_fa: 'ویرا داک‌مایند (VIRA DocMind AI)',
+  recommended_name_en: 'VIRA DocMind AI',
+  product_url: '/products/vira-docmind-ai',
+  product_cta_fa: 'مشاهده محصول',
+  product_cta_en: 'Product details',
+  consultation_url_fa: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+    'مشاوره کشف نیاز و پایلوت ویرا داک‌مایند'
+  )}`,
+  consultation_url_en: `/contact?department=ai-consulting&subject=${encodeURIComponent(
+    'VIRA DocMind discovery and pilot consultation'
+  )}`,
+  consultation_cta_fa: 'گفت‌وگو درباره پایلوت',
+  consultation_cta_en: 'Discuss a pilot',
+  icon_name: 'Database',
+  sort_order: 5,
+  is_active: true,
+};
 
 const INITIAL_BANNERS = [
   {
@@ -1395,6 +1432,28 @@ function seedDatabase() {
     logger.info(
       { count: insertedLiveSectors },
       'Seeded initial editable live interaction sectors'
+    );
+  }
+
+  const docmindHtmlPath = path.join(
+    __dirname,
+    'demos',
+    'vira-docmind-interactive-demo.html'
+  );
+  const docmindHtml = fs.readFileSync(docmindHtmlPath, 'utf8').trim();
+  const insertedDocmindSector = liveInteractionSectorRepository.seedEntryOnce(
+    {
+      ...DOCMIND_LIVE_INTERACTION_SECTOR,
+      html_content: docmindHtml,
+      file_name: 'vira-docmind-interactive-demo.html',
+      size_bytes: Buffer.byteLength(docmindHtml, 'utf8'),
+    },
+    'live-interaction-docmind-demo-v1'
+  );
+  if (insertedDocmindSector > 0) {
+    logger.info(
+      { slug: DOCMIND_LIVE_INTERACTION_SECTOR.slug },
+      'Seeded VIRA DocMind live interaction preview'
     );
   }
 
