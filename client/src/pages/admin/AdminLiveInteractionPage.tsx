@@ -176,7 +176,13 @@ function TextAreaField({
   );
 }
 
-function NativeSectorPreview({ sector }: { sector: EditableSector }) {
+function NativeSectorPreview({
+  sector,
+  canViewInteractiveSample,
+}: {
+  sector: EditableSector;
+  canViewInteractiveSample: boolean;
+}) {
   return (
     <div className="live-sector-native-preview" dir="rtl">
       <div className="live-sector-native-heading">
@@ -203,6 +209,13 @@ function NativeSectorPreview({ sector }: { sector: EditableSector }) {
         <div className="cta-actions">
           <button type="button" className="btn btn-primary" disabled>
             {sector.product_cta_fa || 'مشاهده جزئیات'}
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={!canViewInteractiveSample}>
+            {canViewInteractiveSample
+              ? 'مشاهده نمونه تعاملی'
+              : sector.recommended_slug && sector.is_active
+                ? 'نمونه تعاملی پس از بارگذاری HTML'
+                : 'برای نمایش، حوزه فعال و slug محصول لازم است'}
           </button>
           <button type="button" className="btn btn-secondary" disabled>
             {sector.consultation_cta_fa || 'درخواست مشاوره'}
@@ -588,7 +601,7 @@ export function AdminLiveInteractionPage() {
   async function handleRemoveSector() {
     if (!selectedSector) return;
     const confirmed = window.confirm(
-      `حوزه «${selectedSector.label_fa}» و پیش‌نمایش مستقل آن حذف شود؟`
+      `حوزه «${selectedSector.label_fa}» و اتصال نمونه تعاملی آن به محصول حذف شود؟`
     );
     if (!confirmed) return;
 
@@ -614,7 +627,7 @@ export function AdminLiveInteractionPage() {
         setIsNewSector(true);
       }
       await fetchBootstrap(true);
-      addToast('حوزه و پیش‌نمایش اختصاصی آن حذف شد.', 'success');
+      addToast('حوزه و اتصال نمونه تعاملی آن حذف شد.', 'success');
     } catch (err) {
       addToast(
         err instanceof Error ? err.message : 'خطا در حذف حوزه',
@@ -653,7 +666,7 @@ export function AdminLiveInteractionPage() {
             مدیریت تعامل زنده سازمانی
           </h1>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            متن‌ها، حوزه‌ها، محصول و CTA هر دکمه و پیش‌نمایش HTML هر حوزه را مستقل مدیریت کنید.
+            عنوان‌های matcher، حوزه و محصول مرتبط را مدیریت کنید؛ نمونه HTML در صفحه همان محصول، زیر معرفی و معماری راهکار نمایش داده می‌شود.
           </p>
         </div>
       </div>
@@ -928,7 +941,7 @@ export function AdminLiveInteractionPage() {
             <div className="live-sector-form-grid">
               <TextField
                 id="sector-product-slug"
-                label="شناسه محصول (در صورت استفاده از پیوند پیش‌فرض)"
+                label="شناسه محصول مرتبط (slug؛ باید با محصول یکسان باشد)"
                 dir="ltr"
                 value={draft.recommended_slug}
                 onChange={(value) => updateDraft('recommended_slug', value)}
@@ -995,7 +1008,7 @@ export function AdminLiveInteractionPage() {
               />
             </div>
             <p className="live-sector-field-hint">
-              لینک‌ها فقط مسیر داخلی سایت می‌پذیرند. اگر پیوند محصول خالی باشد از شناسه محصول ساخته می‌شود؛ CTA مشاوره نیز در حالت خالی به فرم تماس هدایت می‌شود.
+              برای اتصال HTML، شناسه محصول باید دقیقاً با slug محصول در «محصولات هوشمند» برابر باشد. فایل HTML زیر کارت «معرفی و معماری راهکار» در صفحه محصول قرار می‌گیرد و دکمهٔ نمونهٔ تعاملی فقط برای حوزه فعال و دارای HTML نمایش داده می‌شود. لینک‌های سفارشی فقط مسیر داخلی می‌پذیرند؛ CTA مشاوره در صورت خالی‌بودن به فرم تماس هدایت می‌شود.
             </p>
           </div>
 
@@ -1003,8 +1016,8 @@ export function AdminLiveInteractionPage() {
             <div className="admin-card-heading live-sector-preview-heading-main">
               <div className="admin-card-heading-icon"><Upload size={18} /></div>
               <div>
-                <h3>HTML و پیش‌نمایش اختصاصی این حوزه</h3>
-                <p>این فایل فقط در همین حوزه ذخیره و نمایش داده می‌شود؛ حوزه‌های دیگر قاب و محتوای مستقل دارند.</p>
+                <h3>HTML نمونه تعاملی محصول</h3>
+                <p>این فایل به محصول مرتبط با slug بالا وصل می‌شود و در صفحهٔ همان محصول، زیر کارت معرفی و معماری راهکار نمایش داده خواهد شد.</p>
               </div>
             </div>
 
@@ -1053,7 +1066,7 @@ export function AdminLiveInteractionPage() {
                     )}
                   </div>
                   <p className="live-sector-field-hint">
-                    سقف حجمی ثابتی در برنامه اعمال نمی‌شود؛ محدودیت زیرساخت سرور ممکن است برقرار باشد. HTMLهای بزرگ فقط هنگام انتخاب همان حوزه دریافت می‌شوند. کدهای inline اجرا می‌شوند و منابع خارجی را با نشانی کامل HTTPS ارجاع دهید. فایل‌های همراه باید داخل HTML تعبیه شوند؛ مسیر نسبیِ فایل‌های بارگذاری‌نشده در دسترس نیست. localStorage و sessionStorage هر پیش‌نمایش موقت و فقط در حافظه هستند و با بارگذاری مجدد پاک می‌شوند.
+                    سقف حجمی ثابتی در برنامه اعمال نمی‌شود؛ محدودیت زیرساخت سرور ممکن است برقرار باشد. در سایت عمومی، HTML فقط هنگام نمایش صفحه محصول مرتبط دریافت می‌شود. کدهای inline اجرا می‌شوند و منابع خارجی را با نشانی کامل HTTPS ارجاع دهید. فایل‌های همراه باید داخل HTML تعبیه شوند؛ مسیر نسبیِ فایل‌های بارگذاری‌نشده در دسترس نیست. localStorage و sessionStorage هر پیش‌نمایش موقت و فقط در حافظه هستند و با بارگذاری مجدد پاک می‌شوند. تم روز/شب دموی پیش‌فرض DocMind با سایت همگام است؛ برای HTML سفارشی، پیام‌های vph-live-interaction:theme و vph-live-interaction:theme-change را مدیریت کنید.
                   </p>
                   <div className="live-interaction-admin-actions">
                     <button
@@ -1104,10 +1117,17 @@ export function AdminLiveInteractionPage() {
 
             <div className="live-interaction-admin-preview">
               <div className="live-interaction-preview-heading">
-                <strong>پیش‌نمایش محتوای ساختاریافته: {draft.label_fa || 'حوزه جدید'}</strong>
-                <span>بر اساس متن‌های فعلی فرم</span>
+                <strong>پیش‌نمایش حوزه: {draft.label_fa || 'حوزه جدید'}</strong>
+                <span>دکمه نمونه در matcher؛ HTML در صفحه محصول مرتبط</span>
               </div>
-              <NativeSectorPreview sector={draft} />
+              <NativeSectorPreview
+                sector={draft}
+                canViewInteractiveSample={
+                  (selectedHasHtml || Boolean(selectedFile) || Boolean(pendingHtml[sectorKey])) &&
+                  draft.is_active &&
+                  Boolean(draft.recommended_slug.trim())
+                }
+              />
             </div>
 
             {selectedSector && selectedHasHtml && !previewHtml && (
@@ -1135,18 +1155,20 @@ export function AdminLiveInteractionPage() {
               <div className="live-interaction-admin-preview" key={`sector-preview-${selectedSector.id}`}>
                 <div className="live-interaction-preview-heading">
                   <strong>
-                    پیش‌نمایش HTML مستقل: {selectedSector.label_fa}
+                    پیش‌نمایش HTML صفحه محصول: {selectedSector.label_fa}
                     {selectedFile ? ' (فایل انتخاب‌شده)' : ''}
                   </strong>
                   <span>
-                    {selectedFile
-                      ? formatFileSize(selectedFile.size)
-                      : formatFileSize(selectedSector.size_bytes || 0)}
+                    {selectedSector.recommended_slug
+                      ? `/products/${selectedSector.recommended_slug}#interactive-demo`
+                      : selectedFile
+                        ? formatFileSize(selectedFile.size)
+                        : formatFileSize(selectedSector.size_bytes || 0)}
                   </span>
                 </div>
                 <SandboxedHtmlFrame
                   className="live-interaction-admin-frame"
-                  title={`پیش‌نمایش HTML حوزه ${selectedSector.label_fa}`}
+                  title={`پیش‌نمایش نمونه تعاملی محصول ${selectedSector.recommended_name_fa || selectedSector.label_fa}`}
                   html={previewHtml}
                   initialHeight={300}
                   maxHeight={1000}

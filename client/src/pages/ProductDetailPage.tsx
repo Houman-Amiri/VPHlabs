@@ -6,12 +6,15 @@ import apiClient from '../lib/axios';
 import { trackEvent } from '../lib/analytics';
 import { SeoHead } from '../components/common/SeoHead';
 import { ErrorState, LoadingState } from '../components/common/UiStates';
+import { ProductInteractiveDemo } from '../components/products/ProductInteractiveDemo';
+import { useSiteStore } from '../store/useSiteStore';
 import type { ApiSuccessResponse, Product } from '../types';
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const isFa = i18n.language.startsWith('fa');
+  const liveInteractionSectors = useSiteStore((state) => state.liveInteractionSectors);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,6 +74,10 @@ export function ProductDetailPage() {
     !isFa && product.features_en && product.features_en.length > 0
       ? product.features_en
       : product.features;
+  const interactiveSector = liveInteractionSectors.find(
+    (sector) =>
+      sector.is_active && sector.has_html && sector.recommended_slug === product.slug
+  );
 
   const productJsonLd = {
     '@context': 'https://schema.org',
@@ -233,6 +240,14 @@ export function ProductDetailPage() {
           )}
         </div>
       </div>
+
+      {interactiveSector && (
+        <ProductInteractiveDemo
+          key={interactiveSector.id}
+          sector={interactiveSector}
+          productName={title}
+        />
+      )}
     </div>
   );
 }

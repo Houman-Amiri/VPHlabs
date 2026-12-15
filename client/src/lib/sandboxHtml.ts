@@ -80,7 +80,10 @@ const HEIGHT_REPORTER = `<script>
  * Prepares uploaded HTML for an isolated iframe. Inline and HTTPS/HTTP resources
  * are supported; the iframe sandbox keeps the document on an opaque origin.
  */
-export function createSandboxedHtmlDocument(html: string): string {
+export function createSandboxedHtmlDocument(
+  html: string,
+  theme?: 'dark' | 'light'
+): string {
   const source = html
     .trim()
     .replace(
@@ -89,7 +92,10 @@ export function createSandboxedHtmlDocument(html: string): string {
     );
   if (!source) return '';
 
-  const sandboxHead = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${CSP_META}${OPAQUE_ORIGIN_STORAGE_SHIM}${HEIGHT_REPORTER}`;
+  const themeBootstrap = theme
+    ? `<script>document.documentElement.dataset.theme = ${JSON.stringify(theme)};</script>`
+    : '';
+  const sandboxHead = `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${CSP_META}${themeBootstrap}${OPAQUE_ORIGIN_STORAGE_SHIM}${HEIGHT_REPORTER}`;
   if (/<head\b[^>]*>/i.test(source)) {
     return source.replace(/<head\b([^>]*)>/i, `<head$1>${sandboxHead}`);
   }

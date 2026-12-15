@@ -975,6 +975,41 @@ html[dir='ltr'] .banner-arrow--next {
   background: #fff;
 }
 
+.product-interactive-demo {
+  margin-top: 1.25rem;
+  overflow: hidden;
+  scroll-margin-top: 6rem;
+}
+
+.product-interactive-demo-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.35rem 1.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.product-interactive-demo-heading h2 {
+  margin: 0.65rem 0 0.35rem;
+  font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+}
+
+.product-interactive-demo-heading p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.product-interactive-demo-frame {
+  margin: 1rem;
+  width: auto;
+}
+
+.product-interactive-demo-status {
+  margin: 1rem;
+}
+
 .live-interaction-common-card {
   margin-bottom: 1rem;
 }
@@ -1430,6 +1465,23 @@ html[dir='ltr'] .banner-arrow--next {
 @media (max-width: 640px) {
   .live-interaction-embed-frame {
     height: 320px;
+  }
+
+  .product-interactive-demo {
+    scroll-margin-top: 5rem;
+  }
+
+  .product-interactive-demo-heading {
+    padding: 1rem;
+  }
+
+  .product-interactive-demo-heading p {
+    font-size: 0.84rem;
+  }
+
+  .product-interactive-demo-frame,
+  .product-interactive-demo-status {
+    margin: 0.65rem;
   }
 
   .live-sector-form-grid,

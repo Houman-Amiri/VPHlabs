@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const env = require('../config/env');
 const { logger } = require('../config/logger');
@@ -171,6 +172,53 @@ const DOCMIND_LIVE_INTERACTION_SECTOR = {
   sort_order: 5,
   is_active: true,
 };
+
+// SHA-256 of the v1 bundled demo; upgrade only this untouched file and preserve admin edits.
+const PREVIOUS_DOCMIND_DEMO_SHA256 =
+  '2c173712314a04fdd8c22cdf098b8cf8852813a5e632e1f850e1ad8efbd98af0';
+
+// Only upgrade these exact bundled v1 templates; custom admin HTML is left intact.
+const PREVIOUS_PRODUCT_DEMO_SHA256 = {
+  'vira-autoguard-industrial-interactive-demo.html':
+    'd4a0648b227ff2082df7d422572d3854645a38655e2352afea422ab4ac397d86',
+  'vira-corpinsight-bi-interactive-demo.html':
+    'f2aa1f7c177716ad74748ad07b37ceb31019590db955ceb10aa44bd52f8e23bd',
+  'vira-coreops-llm-gateway-interactive-demo.html':
+    '9223c05a1b6e42b0eae7fff066c349d9b63de372f3026f705c65e687a2afb358',
+};
+
+const PRODUCT_INTERACTIVE_DEMOS = [
+  {
+    sectorSlug: 'industrial',
+    productSlug: 'vira-autoguard-industrial',
+    fileName: 'vira-autoguard-industrial-interactive-demo.html',
+  },
+  {
+    sectorSlug: 'enterprise',
+    productSlug: 'vira-corpinsight-bi',
+    fileName: 'vira-corpinsight-bi-interactive-demo.html',
+  },
+  {
+    sectorSlug: 'infrastructure',
+    productSlug: 'vira-coreops-llm-gateway',
+    fileName: 'vira-coreops-llm-gateway-interactive-demo.html',
+  },
+];
+
+function loadProductDemoHtml(fileName) {
+  const templatePath = path.join(__dirname, 'demos', fileName);
+  const html = fs.readFileSync(templatePath, 'utf8').trim();
+
+  if (
+    html.includes('__VPH_FONT_') ||
+    !html.includes('data:font/woff2;base64,') ||
+    !html.includes('SIL OPEN FONT LICENSE Version 1.1')
+  ) {
+    throw new Error(`Interactive demo "${fileName}" must be self-contained and include font attribution.`);
+  }
+
+  return html;
+}
 
 const INITIAL_BANNERS = [
   {
@@ -1455,6 +1503,71 @@ function seedDatabase() {
       { slug: DOCMIND_LIVE_INTERACTION_SECTOR.slug },
       'Seeded VIRA DocMind live interaction preview'
     );
+  }
+
+  const savedDocmindSector = liveInteractionSectorRepository.findBySlug(
+    DOCMIND_LIVE_INTERACTION_SECTOR.slug
+  );
+  if (
+    savedDocmindSector?.html_content &&
+    savedDocmindSector.file_name === 'vira-docmind-interactive-demo.html' &&
+    crypto
+      .createHash('sha256')
+      .update(savedDocmindSector.html_content, 'utf8')
+      .digest('hex') === PREVIOUS_DOCMIND_DEMO_SHA256
+  ) {
+    liveInteractionSectorRepository.saveHtml(savedDocmindSector.id, {
+      html_content: docmindHtml,
+      file_name: 'vira-docmind-interactive-demo.html',
+      size_bytes: Buffer.byteLength(docmindHtml, 'utf8'),
+    });
+    logger.info(
+      { slug: DOCMIND_LIVE_INTERACTION_SECTOR.slug },
+      'Updated the unchanged seeded VIRA DocMind demo template'
+    );
+  }
+
+  for (const demo of PRODUCT_INTERACTIVE_DEMOS) {
+    const htmlContent = loadProductDemoHtml(demo.fileName);
+    const seededDemo = liveInteractionSectorRepository.seedHtmlOnce(
+      demo.sectorSlug,
+      {
+        html_content: htmlContent,
+        file_name: demo.fileName,
+        size_bytes: Buffer.byteLength(htmlContent, 'utf8'),
+      },
+      `live-interaction-${demo.productSlug}-demo-v1`
+    );
+    if (seededDemo > 0) {
+      logger.info(
+        { sectorSlug: demo.sectorSlug, productSlug: demo.productSlug },
+        'Seeded product interactive demo HTML'
+      );
+    }
+
+    const previousHash = PREVIOUS_PRODUCT_DEMO_SHA256[demo.fileName];
+    const savedSector = liveInteractionSectorRepository.findBySlug(
+      demo.sectorSlug
+    );
+    if (
+      previousHash &&
+      savedSector?.html_content &&
+      savedSector.file_name === demo.fileName &&
+      crypto
+        .createHash('sha256')
+        .update(savedSector.html_content, 'utf8')
+        .digest('hex') === previousHash
+    ) {
+      liveInteractionSectorRepository.saveHtml(savedSector.id, {
+        html_content: htmlContent,
+        file_name: demo.fileName,
+        size_bytes: Buffer.byteLength(htmlContent, 'utf8'),
+      });
+      logger.info(
+        { sectorSlug: demo.sectorSlug, productSlug: demo.productSlug },
+        'Updated unchanged seeded product demo template'
+      );
+    }
   }
 
   return { seededAdmin };

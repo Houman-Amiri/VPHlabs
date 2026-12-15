@@ -472,7 +472,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     }
   });
 
-  it('AdminLiveInteractionPage loads each sector into its own bilingual editor and preview frame', async () => {
+  it('AdminLiveInteractionPage maps each sector HTML preview to its product page and shows the new placement', async () => {
     const getSpy = vi.spyOn(apiClient, 'get');
     const adminSectors = [
       makeLiveSector({
@@ -486,6 +486,8 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
         label_fa: 'صنایع، کارخانجات و انرژی',
         label_en: 'Manufacturing & Industrial Plants',
         architecture_fa: 'معماری اختصاصی صنایع',
+        recommended_slug: 'vira-autoguard-industrial',
+        recommended_name_fa: 'ویرا اتوگارد',
         icon_name: 'Factory',
         sort_order: 2,
         html_content: '<p>industrial preview</p>',
@@ -506,7 +508,15 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
       expect(screen.getByLabelText('Architecture (English)')).toHaveValue(
         'Recommended government architecture'
       );
-      expect(screen.getByTitle('پیش‌نمایش HTML حوزه ادارات، سازمان‌ها و بانک‌ها')).toBeInTheDocument();
+      expect(
+        screen.getByText(/نمونه HTML در صفحه همان محصول، زیر معرفی و معماری راهکار نمایش داده می‌شود/)
+      ).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'HTML نمونه تعاملی محصول' })).toBeInTheDocument();
+      expect(screen.getByText('/products/vira-docmind-ai#interactive-demo')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'مشاهده نمونه تعاملی' })).toBeEnabled();
+      expect(
+        screen.getByTitle('پیش‌نمایش نمونه تعاملی محصول ویرا داک‌مایند')
+      ).toBeInTheDocument();
 
       fireEvent.click(
         screen.getByRole('button', { name: /صنایع، کارخانجات و انرژی/i })
@@ -514,19 +524,22 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
       expect(await screen.findByLabelText('عنوان دکمه (فارسی)')).toHaveValue(
         'صنایع، کارخانجات و انرژی'
       );
-      expect(screen.getByTitle('پیش‌نمایش HTML حوزه صنایع، کارخانجات و انرژی')).toBeInTheDocument();
-      expect(screen.queryByTitle('پیش‌نمایش HTML حوزه ادارات، سازمان‌ها و بانک‌ها')).toBeNull();
+      expect(screen.getByText('/products/vira-autoguard-industrial#interactive-demo')).toBeInTheDocument();
+      expect(
+        screen.getByTitle('پیش‌نمایش نمونه تعاملی محصول ویرا اتوگارد')
+      ).toBeInTheDocument();
+      expect(screen.queryByTitle('پیش‌نمایش نمونه تعاملی محصول ویرا داک‌مایند')).toBeNull();
     } finally {
       getSpy.mockRestore();
     }
   });
 
-  it('LiveSolutionMatcher renders editable sectors as tabs when no sector has custom HTML', () => {
+  it('LiveSolutionMatcher restores its homepage selector without rendering any HTML sample', () => {
     useSiteStore.setState({
       liveInteraction: null,
       liveInteractionSectors: SAMPLE_LIVE_SECTORS,
     });
-    render(
+    const { container } = render(
       <MemoryRouter>
         <LiveSolutionMatcher />
       </MemoryRouter>
@@ -536,26 +549,72 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.getByRole('tab', { name: /ادارات، سازمان‌ها و بانک‌ها/i })).toBeInTheDocument();
     expect(screen.getByText('معماری پیشنهادی بخش دولتی')).toBeInTheDocument();
-    expect(screen.queryByTitle('نمونه تعامل زنده سازمانی')).toBeNull();
+    expect(container.querySelector('.matcher-panel iframe')).toBeNull();
+    expect(screen.queryByRole('link', { name: /مشاهده نمونه تعاملی/i })).toBeNull();
   });
 
-  it('LiveSolutionMatcher keeps the selector and embeds only the selected sector HTML in a sandboxed frame', () => {
-    const governmentHtml = '<!doctype html><html><head><title>Demo</title><link rel="stylesheet" href="https://cdn.example/demo.css"></head><body><button>تعامل</button><script src="https://cdn.example/demo.js"></script><script>window.demo = true;</script></body></html>';
+  it('LiveSolutionMatcher only links to a product anchor for a sector with HTML and never embeds homepage HTML', () => {
+    const html = '<!doctype html><p>DocMind sample belongs on its product page</p>';
+    const docmindSector = makeLiveSector({
+      id: 5,
+      slug: 'docmind-ai',
+      label_fa: 'ویرا داک‌مایند',
+      label_en: 'VIRA DocMind AI',
+      recommended_slug: 'vira-docmind-ai',
+      recommended_name_fa: 'ویرا داک‌مایند',
+      recommended_name_en: 'VIRA DocMind AI',
+      product_url: '/products/vira-docmind-ai',
+      has_html: true,
+      html_content: html,
+      file_name: 'vira-docmind-interactive-demo.html',
+      size_bytes: html.length,
+    });
     useSiteStore.setState({
       liveInteraction: {
         id: 1,
         file_name: 'legacy-global.html',
-        html_content: '<p>legacy global html must not replace the matcher</p>',
+        html_content: '<p>legacy global HTML stays off the homepage</p>',
         size_bytes: 20,
         updated_at: '',
       },
+      liveInteractionSectors: [docmindSector],
+    });
+    const getSpy = vi.spyOn(apiClient, 'get');
+
+    try {
+      const { container } = render(
+        <MemoryRouter>
+          <LiveSolutionMatcher />
+        </MemoryRouter>
+      );
+      const frame = container.querySelector('iframe');
+      expect(frame).toBeNull();
+      expect(screen.queryByText(/legacy global HTML stays off the homepage/)).toBeNull();
+      expect(screen.queryByText(/DocMind sample belongs on its product page/)).toBeNull();
+      expect(getSpy).not.toHaveBeenCalled();
+
+      const ctaLinks = Array.from(container.querySelectorAll('.cta-actions a'));
+      expect(ctaLinks).toHaveLength(3);
+      expect(ctaLinks[0]).toHaveAttribute('href', '/products/vira-docmind-ai');
+      expect(ctaLinks[1]).toHaveAttribute(
+        'href',
+        '/products/vira-docmind-ai#interactive-demo'
+      );
+      expect(ctaLinks[1]).toHaveTextContent('مشاهده نمونه تعاملی');
+      expect(ctaLinks[2]).toHaveAttribute(
+        'href',
+        '/contact?department=ai-consulting'
+      );
+    } finally {
+      getSpy.mockRestore();
+    }
+  });
+
+  it('LiveSolutionMatcher hides the sample CTA when HTML has no linked product slug', () => {
+    useSiteStore.setState({
+      liveInteraction: null,
       liveInteractionSectors: [
-        makeLiveSector({
-          html_content: governmentHtml,
-          file_name: 'government.html',
-          size_bytes: 120,
-        }),
-        ...SAMPLE_LIVE_SECTORS.slice(1),
+        makeLiveSector({ has_html: true, html_content: '<p>orphan sample</p>', recommended_slug: '' }),
       ],
     });
 
@@ -565,89 +624,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
       </MemoryRouter>
     );
 
-    const frame = screen.getByTitle('پیش‌نمایش تعاملی ادارات، سازمان‌ها و بانک‌ها');
-    expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
-    expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
-    expect(frame.getAttribute('srcdoc')).toContain("script-src 'unsafe-inline' 'unsafe-eval' https: http:");
-    expect(frame.getAttribute('srcdoc')).toContain('style-src \'unsafe-inline\' https: http:');
-    expect(frame.getAttribute('srcdoc')).toContain('https://cdn.example/demo.css');
-    expect(frame.getAttribute('srcdoc')).toContain('vph-live-interaction:resize');
-    expect(frame.getAttribute('srcdoc')).toContain('window.demo = true');
-    expect(screen.getByRole('tablist')).toBeInTheDocument();
-    expect(screen.queryByText(/legacy global html must not replace the matcher/)).toBeNull();
-
-    fireEvent.click(screen.getByRole('tab', { name: /صنایع، کارخانجات و انرژی/i }));
-    expect(screen.queryByTitle('پیش‌نمایش تعاملی ادارات، سازمان‌ها و بانک‌ها')).toBeNull();
-    expect(screen.getByText('معماری اختصاصی صنایع')).toBeInTheDocument();
-  });
-
-  it('LiveSolutionMatcher fetches only the selected sector HTML and shows its preview frame', async () => {
-    const getSpy = vi.spyOn(apiClient, 'get');
-    getSpy.mockResolvedValueOnce({
-      data: { data: { html_content: '<!doctype html><p>دریافت تنبل نمونه</p>' } },
-    } as never);
-    useSiteStore.setState({
-      liveInteraction: null,
-      liveInteractionSectors: [makeLiveSector({ has_html: true })],
-    });
-
-    try {
-      render(
-        <MemoryRouter>
-          <LiveSolutionMatcher />
-        </MemoryRouter>
-      );
-
-      expect(
-        await screen.findByTitle('پیش‌نمایش تعاملی ادارات، سازمان‌ها و بانک‌ها')
-      ).toBeInTheDocument();
-      expect(getSpy).toHaveBeenCalledWith('/content/live-interaction/sectors/1/html', { timeout: 0 });
-    } finally {
-      getSpy.mockRestore();
-    }
-  });
-
-  it('LiveSolutionMatcher exposes the DocMind concept demo in its own lazily loaded sector tab', async () => {
-    const html = '<!doctype html><html lang="fa"><body><main>VIRA DocMind concept preview</main></body></html>';
-    const getSpy = vi.spyOn(apiClient, 'get');
-    getSpy.mockResolvedValueOnce({
-      data: { data: { html_content: html } },
-    } as never);
-    const docmindSector = makeLiveSector({
-      id: 5,
-      slug: 'docmind-ai',
-      label_fa: 'ویرا داک‌مایند',
-      label_en: 'VIRA DocMind AI',
-      sort_order: 5,
-      has_html: true,
-      html_content: null,
-      file_name: 'vira-docmind-interactive-demo.html',
-      size_bytes: html.length,
-    });
-    useSiteStore.setState({
-      liveInteraction: null,
-      liveInteractionSectors: [...SAMPLE_LIVE_SECTORS, docmindSector],
-    });
-
-    try {
-      render(
-        <MemoryRouter>
-          <LiveSolutionMatcher />
-        </MemoryRouter>
-      );
-
-      expect(screen.getAllByRole('tab')).toHaveLength(5);
-      fireEvent.click(screen.getByRole('tab', { name: 'ویرا داک‌مایند' }));
-      const frame = await screen.findByTitle('پیش‌نمایش تعاملی ویرا داک‌مایند');
-      expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
-      expect(frame.getAttribute('srcdoc')).toContain('VIRA DocMind concept preview');
-      expect(getSpy).toHaveBeenCalledWith(
-        '/content/live-interaction/sectors/5/html',
-        { timeout: 0 }
-      );
-    } finally {
-      getSpy.mockRestore();
-    }
+    expect(screen.queryByRole('link', { name: /مشاهده نمونه تعاملی/i })).toBeNull();
   });
 
   it('SandboxedHtmlFrame auto-sizes from its own iframe messages and clamps extreme heights', () => {
@@ -684,6 +661,51 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
       );
     });
     expect(frame.style.height).toBe('800px');
+  });
+
+  it('SandboxedHtmlFrame applies the site theme before rendering and syncs theme changes in both directions', () => {
+    render(
+      <SandboxedHtmlFrame
+        html={'<html><body><button id="theme-toggle">Toggle</button></body></html>'}
+        title="Theme-synced sample"
+        className="test-theme-frame"
+      />
+    );
+
+    const frame = screen.getByTitle('Theme-synced sample') as HTMLIFrameElement;
+    const postMessageSpy = vi
+      .spyOn(frame.contentWindow!, 'postMessage')
+      .mockImplementation(() => {});
+
+    const initialSrcDoc = frame.getAttribute('srcdoc');
+    expect(initialSrcDoc).toContain(
+      'document.documentElement.dataset.theme = "dark"'
+    );
+    fireEvent.load(frame);
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      { type: 'vph-live-interaction:theme', theme: 'dark' },
+      '*'
+    );
+
+    act(() => useThemeStore.getState().setTheme('light'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(frame.getAttribute('srcdoc')).toBe(initialSrcDoc);
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      { type: 'vph-live-interaction:theme', theme: 'light' },
+      '*'
+    );
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: 'vph-live-interaction:theme-change', theme: 'dark' },
+          source: frame.contentWindow,
+        })
+      );
+    });
+    expect(useThemeStore.getState().theme).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(frame.getAttribute('srcdoc')).toBe(initialSrcDoc);
   });
 
   it('TrainingPage toggles syllabus dropdown, activates Register upon selecting حضوری/آنلاین tag, and redirects to ContactPage with disabled submit until info is entered', () => {

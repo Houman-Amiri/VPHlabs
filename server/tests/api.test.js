@@ -24,6 +24,7 @@ const { closeDb } = require('../src/connection/db');
 const { runMigrations } = require('../src/migrations/runner');
 const { seedDatabase } = require('../src/seeds/seed');
 const userRepository = require('../src/repositories/userRepository');
+const liveInteractionSectorRepository = require('../src/repositories/liveInteractionSectorRepository');
 const { createApp } = require('../src/app');
 
 let app;
@@ -169,6 +170,81 @@ test('GET /api/content/bootstrap returns charter services, charter banners, team
     res.body.data.liveInteractionSectors[0].label_fa,
     'ادارات، سازمان‌ها و بانک‌ها'
   );
+});
+
+test('Product interactive demos attach to their matching sectors without replacing custom HTML', async () => {
+  const endpoint = '/api/content/live-interaction/sectors';
+  const demos = [
+    {
+      sectorSlug: 'industrial',
+      productSlug: 'vira-autoguard-industrial',
+      fileName: 'vira-autoguard-industrial-interactive-demo.html',
+      marker: 'VIRA AutoGuard AI',
+    },
+    {
+      sectorSlug: 'enterprise',
+      productSlug: 'vira-corpinsight-bi',
+      fileName: 'vira-corpinsight-bi-interactive-demo.html',
+      marker: 'VIRA CorpInsight BI',
+    },
+    {
+      sectorSlug: 'infrastructure',
+      productSlug: 'vira-coreops-llm-gateway',
+      fileName: 'vira-coreops-llm-gateway-interactive-demo.html',
+      marker: 'VIRA CoreOps · LLM Gateway',
+    },
+  ];
+
+  for (const demo of demos) {
+    const sector = liveInteractionSectorRepository.findBySlug(demo.sectorSlug);
+    assert.ok(sector, `Expected seeded sector ${demo.sectorSlug}`);
+    assert.equal(sector.recommended_slug, demo.productSlug);
+    assert.equal(sector.has_html, true);
+
+    const response = await request(app)
+      .get(`${endpoint}/${sector.id}/html`)
+      .expect(200);
+    assert.equal(response.body.data.file_name, demo.fileName);
+    assert.ok(response.body.data.html_content.includes(demo.marker));
+    assert.ok(!response.body.data.html_content.includes('__VPH_FONT_'));
+    assert.ok(response.body.data.html_content.includes('base64,'));
+    assert.ok(response.body.data.html_content.includes('viewport-fit=cover'));
+    assert.ok(response.body.data.html_content.includes('prefers-reduced-motion: reduce'));
+  }
+
+  const sector = liveInteractionSectorRepository.findBySlug('industrial');
+  const originalHtml = {
+    html_content: sector.html_content,
+    file_name: sector.file_name,
+    size_bytes: sector.size_bytes,
+  };
+  const adminHtml = '<!doctype html><html><body>admin-edited demo</body></html>';
+  try {
+    liveInteractionSectorRepository.saveHtml(sector.id, {
+      html_content: adminHtml,
+      file_name: 'admin-edited.html',
+      size_bytes: Buffer.byteLength(adminHtml),
+    });
+    assert.equal(
+      liveInteractionSectorRepository.seedHtmlOnce(
+        'industrial',
+        {
+          html_content: '<!doctype html><html><body>seed overwrite</body></html>',
+          file_name: 'replacement.html',
+          size_bytes: 55,
+        },
+        'test-industrial-demo-does-not-overwrite-admin-html'
+      ),
+      0
+    );
+    seedDatabase();
+    assert.equal(
+      liveInteractionSectorRepository.findBySlug('industrial').html_content,
+      adminHtml
+    );
+  } finally {
+    liveInteractionSectorRepository.saveHtml(sector.id, originalHtml);
+  }
 });
 
 test('Live Interaction HTML: admin upload accepts files larger than the former cap and can restore the default matcher', async () => {
