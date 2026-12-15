@@ -247,6 +247,52 @@ test('Product interactive demos attach to their matching sectors without replaci
   }
 });
 
+test('DocMind seed upgrades the unchanged font template without overwriting admin HTML', () => {
+  const sector = liveInteractionSectorRepository.findBySlug('docmind-ai');
+  const originalHtml = {
+    html_content: sector.html_content,
+    file_name: sector.file_name,
+    size_bytes: sector.size_bytes,
+  };
+  const fileName = 'vira-docmind-interactive-demo.html';
+  const defaultHtml = fs.readFileSync(
+    path.join(__dirname, '../src/seeds/demos', fileName),
+    'utf8'
+  ).trim();
+  const previousHtml = defaultHtml.replace(
+    'font-family: "Vazirmatn Local", Tahoma, "Segoe UI", sans-serif;',
+    'font-family: Tahoma, "Vazirmatn", "Segoe UI", sans-serif;'
+  );
+  assert.notEqual(previousHtml, defaultHtml);
+
+  try {
+    liveInteractionSectorRepository.saveHtml(sector.id, {
+      html_content: previousHtml,
+      file_name: fileName,
+      size_bytes: Buffer.byteLength(previousHtml, 'utf8'),
+    });
+    seedDatabase();
+    assert.equal(
+      liveInteractionSectorRepository.findBySlug('docmind-ai').html_content,
+      defaultHtml
+    );
+
+    const adminHtml = '<!doctype html><html><body>admin-owned DocMind</body></html>';
+    liveInteractionSectorRepository.saveHtml(sector.id, {
+      html_content: adminHtml,
+      file_name: fileName,
+      size_bytes: Buffer.byteLength(adminHtml, 'utf8'),
+    });
+    seedDatabase();
+    assert.equal(
+      liveInteractionSectorRepository.findBySlug('docmind-ai').html_content,
+      adminHtml
+    );
+  } finally {
+    liveInteractionSectorRepository.saveHtml(sector.id, originalHtml);
+  }
+});
+
 test('Live Interaction HTML: admin upload accepts files larger than the former cap and can restore the default matcher', async () => {
   const endpoint = '/api/content/live-interaction';
   const demoHtml = '<!doctype html><html><body><button>شروع تعامل</button><script>document.querySelector("button").textContent = "آماده";</script></body></html>';

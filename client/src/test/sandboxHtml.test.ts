@@ -77,8 +77,27 @@ describe('createSandboxedHtmlDocument', () => {
 describe('DocMind demo font and theme synchronization', () => {
   it('uses the embedded Vazirmatn font and responds to both parent and local theme changes', () => {
     expect(DOCMIND_DEMO_HTML).toContain('font-family: "Vazirmatn Local"');
+    expect(DOCMIND_DEMO_HTML).toContain(
+      'font-family: "Vazirmatn Local", Tahoma, "Segoe UI", sans-serif;'
+    );
+    expect(DOCMIND_DEMO_HTML).toContain(
+      'html[lang="en"] body { font-family: "Vazirmatn Local", Arial, sans-serif; }'
+    );
+    expect(DOCMIND_DEMO_HTML).toContain(
+      'html[lang="fa"] body { font-family: "Vazirmatn Local", Tahoma, sans-serif; }'
+    );
+    expect(DOCMIND_DEMO_HTML).not.toContain(
+      'font-family: Tahoma, "Vazirmatn", "Segoe UI", sans-serif;'
+    );
     expect(DOCMIND_DEMO_HTML).not.toContain('Inter Local');
     expect(DOCMIND_DEMO_HTML).toContain(':root[data-theme="dark"]');
+
+    const sandboxedHtml = createSandboxedHtmlDocument(DOCMIND_DEMO_HTML, 'light');
+    expect(sandboxedHtml).toContain('font-src https: http: data: blob:');
+    expect(sandboxedHtml).toContain('src: url(data:font/woff2;base64,');
+    expect(sandboxedHtml).toContain(
+      'font-family: "Vazirmatn Local", Tahoma, "Segoe UI", sans-serif;'
+    );
 
     const parentMessages: unknown[] = [];
     const dom = new JSDOM(DOCMIND_DEMO_HTML, {
