@@ -226,7 +226,7 @@ test('GET /api/health returns database connection & applied migrations status', 
   assert.equal(res.body.success, true);
   assert.equal(res.body.data.status, 'ok');
   assert.equal(res.body.data.database, 'connected');
-  assert.equal(res.body.data.migrationsCount, 8);
+  assert.equal(res.body.data.migrationsCount, 9);
   assert.equal(res.body.data.adminReady, true);
   assert.equal(res.body.data.build, '2026.10.28-r12');
 });
