@@ -128,8 +128,8 @@ export function Footer() {
               {solutionsTitle}
             </h3>
             <div className="footer-links-list">
-              <Link to="/products/vira-docmind-ai">
-                {isFa ? 'ویرا داک‌مایند (RAG فارسی)' : 'VIRA DocMind AI'}
+              <Link to="/products/vira-docmind">
+                {isFa ? 'ویرا داک‌مایند (RAG فارسی)' : 'VIRA DocMind'}
               </Link>
               <Link to="/products/vira-autoguard-industrial">
                 {isFa ? 'ویرا اتوگارد (صنعت هوشمند)' : 'VIRA AutoGuard AI'}

@@ -222,7 +222,7 @@ export function AdminProductsPage() {
                 <input
                   dir="ltr"
                   className="form-input"
-                  placeholder="e.g. VIRA DocMind AI — Enterprise RAG"
+                  placeholder="e.g. VIRA DocMind — Enterprise RAG"
                   {...register('title_en')}
                 />
               </div>
