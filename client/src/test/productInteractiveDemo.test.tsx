@@ -11,9 +11,9 @@ import type { LiveInteractionSector, Product } from '../types';
 
 const DOCMIND_PRODUCT: Product = {
   id: 42,
-  slug: 'vira-docmind-ai',
+  slug: 'vira-docmind',
   title_fa: 'ویرا داک‌مایند',
-  title_en: 'VIRA DocMind AI',
+  title_en: 'VIRA DocMind',
   summary_fa: 'دستیار هوشمند اسناد سازمانی',
   summary_en: 'Enterprise document intelligence assistant',
   description_fa: 'معرفی راهکار داک‌مایند.\n\nمعماری پیشنهادی برای استقرار امن.',
@@ -39,19 +39,19 @@ function makeDocMindSector(
 ): LiveInteractionSector {
   return {
     id: 5,
-    slug: 'docmind-ai',
+    slug: 'docmind',
     label_fa: 'ویرا داک‌مایند',
-    label_en: 'VIRA DocMind AI',
+    label_en: 'VIRA DocMind',
     architecture_fa: 'معماری داک‌مایند',
     architecture_en: 'DocMind architecture',
     impact_fa: 'بازیابی دقیق دانش سازمانی',
     impact_en: 'Accurate enterprise knowledge retrieval',
     deployment_fa: 'استقرار داخلی',
     deployment_en: 'On-premise deployment',
-    recommended_slug: 'vira-docmind-ai',
+    recommended_slug: 'vira-docmind',
     recommended_name_fa: 'ویرا داک‌مایند',
-    recommended_name_en: 'VIRA DocMind AI',
-    product_url: '/products/vira-docmind-ai',
+    recommended_name_en: 'VIRA DocMind',
+    product_url: '/products/vira-docmind',
     product_cta_fa: 'مشاهده جزئیات',
     product_cta_en: 'View details',
     consultation_url_fa: '/contact?department=ai-consulting',
@@ -73,7 +73,7 @@ function makeDocMindSector(
 
 let originalScrollIntoView: PropertyDescriptor | undefined;
 
-function renderProductPage(path = '/products/vira-docmind-ai') {
+function renderProductPage(path = '/products/vira-docmind') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
@@ -114,7 +114,7 @@ describe('ProductDetailPage interactive sample', () => {
     const frame = await screen.findByTitle('نمونه تعاملی ویرا داک‌مایند');
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
     expect(frame.getAttribute('srcdoc')).toContain('DocMind product-page sample');
-    expect(getSpy).toHaveBeenCalledWith('/products/vira-docmind-ai');
+    expect(getSpy).toHaveBeenCalledWith('/products/vira-docmind');
     expect(getSpy).toHaveBeenCalledWith('/content/live-interaction/sectors/5/html', {
       timeout: 0,
     });
@@ -149,7 +149,7 @@ describe('ProductDetailPage interactive sample', () => {
       .mockResolvedValueOnce({ data: { data: DOCMIND_PRODUCT } } as never)
       .mockResolvedValueOnce({ data: { data: { html_content: sampleHtml } } } as never);
 
-    renderProductPage('/products/vira-docmind-ai#interactive-demo');
+    renderProductPage('/products/vira-docmind#interactive-demo');
 
     await screen.findByTitle('نمونه تعاملی ویرا داک‌مایند');
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({

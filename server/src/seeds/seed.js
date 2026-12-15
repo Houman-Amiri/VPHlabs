@@ -28,17 +28,17 @@ const INITIAL_LIVE_INTERACTION_SECTORS = [
     impact_en: '70% faster administrative & regulatory document retrieval',
     deployment_fa: 'سرور داخلی سازمان (On-Premise) — بدون خروج داده',
     deployment_en: '100% On-Premise Sovereign Deployment',
-    recommended_slug: 'vira-docmind-ai',
-    recommended_name_fa: 'ویرا داک‌مایند (VIRA DocMind AI)',
-    recommended_name_en: 'VIRA DocMind AI',
-    product_url: '/products/vira-docmind-ai',
+    recommended_slug: 'vira-docmind',
+    recommended_name_fa: 'ویرا داک‌مایند (VIRA DocMind)',
+    recommended_name_en: 'VIRA DocMind',
+    product_url: '/products/vira-docmind',
     product_cta_fa: 'مشاهده جزئیات',
     product_cta_en: 'View details',
     consultation_url_fa: `/contact?department=ai-consulting&subject=${encodeURIComponent(
-      'مشاوره استقرار ویرا داک‌مایند (VIRA DocMind AI)'
+      'مشاوره استقرار ویرا داک‌مایند (VIRA DocMind)'
     )}`,
     consultation_url_en: `/contact?department=ai-consulting&subject=${encodeURIComponent(
-      'Consultation: VIRA DocMind AI'
+      'Consultation: VIRA DocMind'
     )}`,
     consultation_cta_fa: 'درخواست مشاوره',
     consultation_cta_en: 'Request consultation',
@@ -139,9 +139,9 @@ const INITIAL_LIVE_INTERACTION_SECTORS = [
 ];
 
 const DOCMIND_LIVE_INTERACTION_SECTOR = {
-  slug: 'docmind-ai',
+  slug: 'docmind',
   label_fa: 'ویرا داک‌مایند',
-  label_en: 'VIRA DocMind AI',
+  label_en: 'VIRA DocMind',
   architecture_fa:
     'دریافت و استخراج اسناد، OCR فارسی، قطعه‌بندی ساختارآگاه و پاسخ مبتنی بر شواهد همراه با ارجاع؛ کنترل مجوز باید پیش از بازیابی اعمال شود.',
   architecture_en:
@@ -154,10 +154,10 @@ const DOCMIND_LIVE_INTERACTION_SECTOR = {
     'استقرار در زیرساخت مشتری قابل بررسی است؛ نیازمندی شبکه، مدل، مجوز و سخت‌افزار در مرحله کشف و پایلوت تعیین می‌شود.',
   deployment_en:
     'On-premise deployment can be assessed; network, model, licensing, and hardware requirements should be determined during discovery and pilot.',
-  recommended_slug: 'vira-docmind-ai',
-  recommended_name_fa: 'ویرا داک‌مایند (VIRA DocMind AI)',
-  recommended_name_en: 'VIRA DocMind AI',
-  product_url: '/products/vira-docmind-ai',
+  recommended_slug: 'vira-docmind',
+  recommended_name_fa: 'ویرا داک‌مایند (VIRA DocMind)',
+  recommended_name_en: 'VIRA DocMind',
+  product_url: '/products/vira-docmind',
   product_cta_fa: 'مشاهده محصول',
   product_cta_en: 'Product details',
   consultation_url_fa: `/contact?department=ai-consulting&subject=${encodeURIComponent(
@@ -177,6 +177,7 @@ const DOCMIND_LIVE_INTERACTION_SECTOR = {
 const PREVIOUS_DOCMIND_DEMO_SHA256S = [
   '2c173712314a04fdd8c22cdf098b8cf8852813a5e632e1f850e1ad8efbd98af0',
   'f1b270aea7f9298a5085c8de1f38b3d874e124b31456473499d29092ab0f3217',
+  '7c10e8c77648a19ce994b3b6efa266dc1bcdaf6f2c62eebf7b5c7591d3f7a97c',
 ];
 
 // Only upgrade these exact bundled v1 templates; custom admin HTML is left intact.
@@ -483,9 +484,9 @@ const INITIAL_SERVICES = [
 
 const INITIAL_PRODUCTS = [
   {
-    slug: 'vira-docmind-ai',
-    title_fa: 'ویرا داک‌مایند (VIRA DocMind AI)',
-    title_en: 'VIRA DocMind AI — Enterprise Persian RAG & Document Intelligence',
+    slug: 'vira-docmind',
+    title_fa: 'ویرا داک‌مایند (VIRA DocMind)',
+    title_en: 'VIRA DocMind — Enterprise Persian RAG & Document Intelligence',
     summary_fa:
       'سامانه هوشمند پردازش اسناد، نامه‌های اداری و جستجوی معنایی دانش سازمانی مبتنی بر معماری RAG بومی بدون خروج داده از سازمان.',
     summary_en:
@@ -495,7 +496,7 @@ const INITIAL_PRODUCTS = [
 این سامانه با بهره‌گیری از مدل‌های پیشرفته پردازش زبان طبیعی فارسی و تکنولوژی بازیابی تقویت‌شده با تولید (RAG)، به کارشناسان و مدیران اجازه می‌دهد به زبان طبیعی از آرشیو میلیون‌ها صفحه سند سازمانی پرسش کنند و پاسخ دقیق را به همراه ارجاع مستقیم به شماره ماده، صفحه و سند مرجع دریافت نمایند.
 
 تمامی مراحل پردازش روی سرورهای داخلی سازمان (On-Premise) اجرا شده و هیچ داده‌ای به سرویس‌های ابری خارجی ارسال نمی‌شود.`,
-    description_en: `VIRA DocMind AI enables Iranian enterprises and public sector institutions to unlock institutional knowledge across millions of Persian PDFs, scanned letters, bylaws, and contracts. Powered by air-gapped on-premise Retrieval-Augmented Generation (RAG), every answer cites the exact clause and source document while keeping 100% of sensitive data inside your corporate network.`,
+    description_en: `VIRA DocMind enables Iranian enterprises and public sector institutions to unlock institutional knowledge across millions of Persian PDFs, scanned letters, bylaws, and contracts. Powered by air-gapped on-premise Retrieval-Augmented Generation (RAG), every answer cites the exact clause and source document while keeping 100% of sensitive data inside your corporate network.`,
     category: 'enterprise-ai',
     badge: 'پرفروش سازمانی',
     badge_en: 'Enterprise Bestseller',

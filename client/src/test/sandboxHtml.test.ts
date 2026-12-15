@@ -78,17 +78,31 @@ describe('DocMind demo font and theme synchronization', () => {
   it('uses the embedded Vazirmatn font and responds to both parent and local theme changes', () => {
     expect(DOCMIND_DEMO_HTML).toContain('font-family: "Vazirmatn Local"');
     expect(DOCMIND_DEMO_HTML).toContain(
-      'font-family: "Vazirmatn Local", Tahoma, "Segoe UI", sans-serif;'
+      'font-family: "Vazirmatn Local", sans-serif;'
     );
     expect(DOCMIND_DEMO_HTML).toContain(
-      'html[lang="en"] body { font-family: "Vazirmatn Local", Arial, sans-serif; }'
+      'html[lang="en"] body { font-family: "Vazirmatn Local", sans-serif; }'
     );
     expect(DOCMIND_DEMO_HTML).toContain(
-      'html[lang="fa"] body { font-family: "Vazirmatn Local", Tahoma, sans-serif; }'
+      'html[lang="fa"] body { font-family: "Vazirmatn Local", sans-serif; }'
     );
-    expect(DOCMIND_DEMO_HTML).not.toContain(
-      'font-family: Tahoma, "Vazirmatn", "Segoe UI", sans-serif;'
+    expect(DOCMIND_DEMO_HTML).toContain(
+      'Vazirmatn Variable 5.3.1, embedded from @fontsource-variable (OFL-1.1)'
     );
+    const embeddedFontFaces = [
+      ...DOCMIND_DEMO_HTML.matchAll(/@font-face\s*\{([^}]+)\}/g),
+    ];
+    expect(embeddedFontFaces).toHaveLength(3);
+    for (const [, fontFace] of embeddedFontFaces) {
+      expect(fontFace).toContain('font-family: "Vazirmatn Local";');
+      expect(fontFace).toContain('font-weight: 100 900;');
+      expect(fontFace).toContain('src: url(data:font/woff2;base64,');
+    }
+    expect(DOCMIND_DEMO_HTML).not.toMatch(
+      /font-family:[^;}]*(?:Tahoma|Arial|Segoe UI)/
+    );
+    expect(DOCMIND_DEMO_HTML).not.toContain('VIRA DocMind AI');
+    expect(DOCMIND_DEMO_HTML).not.toContain('DocMind</span> AI');
     expect(DOCMIND_DEMO_HTML).not.toContain('Inter Local');
     expect(DOCMIND_DEMO_HTML).toContain(':root[data-theme="dark"]');
 
@@ -96,7 +110,7 @@ describe('DocMind demo font and theme synchronization', () => {
     expect(sandboxedHtml).toContain('font-src https: http: data: blob:');
     expect(sandboxedHtml).toContain('src: url(data:font/woff2;base64,');
     expect(sandboxedHtml).toContain(
-      'font-family: "Vazirmatn Local", Tahoma, "Segoe UI", sans-serif;'
+      'font-family: "Vazirmatn Local", sans-serif;'
     );
 
     const parentMessages: unknown[] = [];

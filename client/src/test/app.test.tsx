@@ -73,10 +73,10 @@ function makeLiveSector(
     impact_en: 'Faster administrative response',
     deployment_fa: 'استقرار داخلی',
     deployment_en: 'On-premise deployment',
-    recommended_slug: 'vira-docmind-ai',
+    recommended_slug: 'vira-docmind',
     recommended_name_fa: 'ویرا داک‌مایند',
-    recommended_name_en: 'VIRA DocMind AI',
-    product_url: '/products/vira-docmind-ai',
+    recommended_name_en: 'VIRA DocMind',
+    product_url: '/products/vira-docmind',
     product_cta_fa: 'مشاهده جزئیات',
     product_cta_en: 'View details',
     consultation_url_fa: '/contact?department=ai-consulting',
@@ -512,7 +512,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
         screen.getByText(/نمونه HTML در صفحه همان محصول، زیر معرفی و معماری راهکار نمایش داده می‌شود/)
       ).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'HTML نمونه تعاملی محصول' })).toBeInTheDocument();
-      expect(screen.getByText('/products/vira-docmind-ai#interactive-demo')).toBeInTheDocument();
+      expect(screen.getByText('/products/vira-docmind#interactive-demo')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'مشاهده نمونه تعاملی' })).toBeEnabled();
       expect(
         screen.getByTitle('پیش‌نمایش نمونه تعاملی محصول ویرا داک‌مایند')
@@ -557,13 +557,13 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     const html = '<!doctype html><p>DocMind sample belongs on its product page</p>';
     const docmindSector = makeLiveSector({
       id: 5,
-      slug: 'docmind-ai',
+      slug: 'docmind',
       label_fa: 'ویرا داک‌مایند',
-      label_en: 'VIRA DocMind AI',
-      recommended_slug: 'vira-docmind-ai',
+      label_en: 'VIRA DocMind',
+      recommended_slug: 'vira-docmind',
       recommended_name_fa: 'ویرا داک‌مایند',
-      recommended_name_en: 'VIRA DocMind AI',
-      product_url: '/products/vira-docmind-ai',
+      recommended_name_en: 'VIRA DocMind',
+      product_url: '/products/vira-docmind',
       has_html: true,
       html_content: html,
       file_name: 'vira-docmind-interactive-demo.html',
@@ -595,10 +595,10 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
 
       const ctaLinks = Array.from(container.querySelectorAll('.cta-actions a'));
       expect(ctaLinks).toHaveLength(3);
-      expect(ctaLinks[0]).toHaveAttribute('href', '/products/vira-docmind-ai');
+      expect(ctaLinks[0]).toHaveAttribute('href', '/products/vira-docmind');
       expect(ctaLinks[1]).toHaveAttribute(
         'href',
-        '/products/vira-docmind-ai#interactive-demo'
+        '/products/vira-docmind#interactive-demo'
       );
       expect(ctaLinks[1]).toHaveTextContent('مشاهده نمونه تعاملی');
       expect(ctaLinks[2]).toHaveAttribute(

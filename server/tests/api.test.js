@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
+const Database = require('better-sqlite3');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
@@ -33,7 +35,7 @@ let viewerToken;
 
 test.before(() => {
   const mig = runMigrations();
-  assert.equal(mig.total, 8);
+  assert.equal(mig.total, 9);
   seedDatabase();
   app = createApp();
 
@@ -84,7 +86,99 @@ test('Architecture Guardrail: Controllers never import db.js or better-sqlite3 d
 test('Migration Runner: Idempotent re-run applies 0 duplicate migrations', () => {
   const secondRun = runMigrations();
   assert.equal(secondRun.applied.length, 0);
-  assert.equal(secondRun.total, 8);
+  assert.equal(secondRun.total, 9);
+});
+
+test('Migration 009 renames legacy DocMind product and sector names and slugs', () => {
+  const db = new Database(':memory:');
+  try {
+    const migrationsDir = path.resolve(__dirname, '../src/migrations');
+    const priorMigrations = fs
+      .readdirSync(migrationsDir)
+      .filter((file) => /^00[1-8]_.*\.sql$/.test(file))
+      .sort();
+    for (const file of priorMigrations) {
+      db.exec(fs.readFileSync(path.join(migrationsDir, file), 'utf8'));
+    }
+
+    db.prepare(`
+      INSERT INTO products (
+        slug, title_fa, title_en, summary_fa, summary_en,
+        description_fa, description_en
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      'vira-docmind-ai',
+      'ویرا داک‌مایند (VIRA DocMind AI)',
+      'VIRA DocMind AI — Enterprise RAG',
+      'VIRA DocMind AI',
+      'VIRA DocMind AI',
+      'VIRA DocMind AI',
+      'VIRA DocMind AI supports document search.'
+    );
+
+    const insertSector = db.prepare(`
+      INSERT INTO live_interaction_sectors (
+        slug, label_fa, label_en, recommended_slug, recommended_name_fa,
+        recommended_name_en, product_url, consultation_url_fa, consultation_url_en
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insertSector.run(
+      'docmind-ai',
+      'ویرا داک‌مایند (VIRA DocMind AI)',
+      'VIRA DocMind AI',
+      'vira-docmind-ai',
+      'ویرا داک‌مایند (VIRA DocMind AI)',
+      'VIRA DocMind AI',
+      '/products/vira-docmind-ai',
+      '/contact?subject=VIRA%20DocMind%20AI',
+      'Consultation: VIRA DocMind AI'
+    );
+    insertSector.run(
+      'government',
+      'ادارات، سازمان‌ها و بانک‌ها',
+      'Government Offices & Banking',
+      'vira-docmind-ai',
+      'ویرا داک‌مایند (VIRA DocMind AI)',
+      'VIRA DocMind AI',
+      '/products/vira-docmind-ai',
+      '/contact?subject=VIRA%20DocMind%20AI',
+      'Consultation: VIRA DocMind AI'
+    );
+
+    db.exec(
+      fs.readFileSync(
+        path.join(migrationsDir, '009_rename_docmind_brand.sql'),
+        'utf8'
+      )
+    );
+
+    const product = db
+      .prepare('SELECT slug, title_fa, title_en, description_en FROM products')
+      .get();
+    assert.equal(product.slug, 'vira-docmind');
+    assert.equal(product.title_fa, 'ویرا داک‌مایند (VIRA DocMind)');
+    assert.equal(product.title_en, 'VIRA DocMind — Enterprise RAG');
+    assert.ok(!product.description_en.includes('DocMind AI'));
+
+    const docmindSector = db
+      .prepare('SELECT * FROM live_interaction_sectors WHERE slug = ?')
+      .get('docmind');
+    assert.ok(docmindSector);
+    assert.equal(docmindSector.recommended_slug, 'vira-docmind');
+    assert.equal(docmindSector.product_url, '/products/vira-docmind');
+    assert.ok(!docmindSector.label_en.includes('DocMind AI'));
+    assert.ok(!docmindSector.consultation_url_fa.includes('DocMind%20AI'));
+
+    const governmentSector = db
+      .prepare('SELECT * FROM live_interaction_sectors WHERE slug = ?')
+      .get('government');
+    assert.equal(governmentSector.recommended_slug, 'vira-docmind');
+    assert.equal(governmentSector.product_url, '/products/vira-docmind');
+    assert.ok(!governmentSector.recommended_name_en.includes('DocMind AI'));
+    assert.ok(!governmentSector.consultation_url_fa.includes('DocMind%20AI'));
+  } finally {
+    db.close();
+  }
 });
 
 test('Seed Admin Sync: Re-syncs stale persistent-disk admin username & password on startup', () => {
@@ -160,7 +254,7 @@ test('GET /api/content/bootstrap returns charter services, charter banners, team
     'government'
   );
   const docmind = res.body.data.liveInteractionSectors.find(
-    (sector) => sector.slug === 'docmind-ai'
+    (sector) => sector.slug === 'docmind'
   );
   assert.ok(docmind);
   assert.equal(docmind.label_fa, 'ویرا داک‌مایند');
@@ -248,7 +342,7 @@ test('Product interactive demos attach to their matching sectors without replaci
 });
 
 test('DocMind seed upgrades the unchanged font template without overwriting admin HTML', () => {
-  const sector = liveInteractionSectorRepository.findBySlug('docmind-ai');
+  const sector = liveInteractionSectorRepository.findBySlug('docmind');
   const originalHtml = {
     html_content: sector.html_content,
     file_name: sector.file_name,
@@ -259,11 +353,73 @@ test('DocMind seed upgrades the unchanged font template without overwriting admi
     path.join(__dirname, '../src/seeds/demos', fileName),
     'utf8'
   ).trim();
-  const previousHtml = defaultHtml.replace(
-    'font-family: "Vazirmatn Local", Tahoma, "Segoe UI", sans-serif;',
-    'font-family: Tahoma, "Vazirmatn", "Segoe UI", sans-serif;'
+  const fontComment =
+    '  /* Vazirmatn Variable 5.3.1, embedded from @fontsource-variable (OFL-1.1). */\n';
+  const fontBlockStart = defaultHtml.indexOf(fontComment);
+  let fontCursor = defaultHtml.indexOf('@font-face', fontBlockStart);
+  for (let face = 0; face < 3; face += 1) {
+    const opening = defaultHtml.indexOf('{', fontCursor);
+    let depth = 0;
+    for (let index = opening; index < defaultHtml.length; index += 1) {
+      if (defaultHtml[index] === '{') depth += 1;
+      if (defaultHtml[index] === '}') depth -= 1;
+      if (depth === 0) {
+        fontCursor = index + 1;
+        break;
+      }
+    }
+    if (face < 2) fontCursor = defaultHtml.indexOf('@font-face', fontCursor);
+  }
+  while (defaultHtml[fontCursor] === '\n') fontCursor += 1;
+  const legacyFontBlock = defaultHtml
+    .slice(fontBlockStart, fontCursor)
+    .replace(
+      '/* Vazirmatn Variable 5.3.1, embedded from @fontsource-variable (OFL-1.1). */',
+      '/* Self-contained visual refresh: the local variable fonts keep working in the sandboxed preview. */'
+    );
+  const withoutFontBlock =
+    defaultHtml.slice(0, fontBlockStart) + defaultHtml.slice(fontCursor);
+  const legacyFontPosition = withoutFontBlock.indexOf(
+    '  :root {\n    color-scheme: light;\n    --ink: #18233d;'
   );
-  assert.notEqual(previousHtml, defaultHtml);
+  let previousHtml =
+    withoutFontBlock.slice(0, legacyFontPosition) +
+    legacyFontBlock +
+    withoutFontBlock.slice(legacyFontPosition);
+  previousHtml = [
+    [
+      '<title>VIRA DocMind — Interactive concept demo</title>',
+      '<title>VIRA DocMind AI — Interactive concept demo</title>',
+    ],
+    [
+      '<strong>VIRA <span style="color:#315ee8">DocMind</span></strong>',
+      '<strong>VIRA <span style="color:#315ee8">DocMind</span> AI</strong>',
+    ],
+    [
+      '--shadow: 0 14px 42px rgba(21, 44, 82, .08);\n      font-family: "Vazirmatn Local", sans-serif;',
+      '--shadow: 0 14px 42px rgba(21, 44, 82, .08);\n      font-family: "Vazirmatn Local", Tahoma, "Segoe UI", sans-serif;',
+    ],
+    [
+      '--shadow: 0 18px 55px rgba(26, 43, 77, .09);\n    font-family: "Vazirmatn Local", sans-serif;',
+      '--shadow: 0 18px 55px rgba(26, 43, 77, .09);\n    font-family: "Vazirmatn Local", Tahoma, sans-serif;',
+    ],
+    [
+      'html[lang="en"] body { font-family: "Vazirmatn Local", sans-serif; }',
+      'html[lang="en"] body { font-family: "Vazirmatn Local", Arial, sans-serif; }',
+    ],
+    [
+      'html[lang="fa"] body { font-family: "Vazirmatn Local", sans-serif; }',
+      'html[lang="fa"] body { font-family: "Vazirmatn Local", Tahoma, sans-serif; }',
+    ],
+    [
+      'text-align: left; font-family: "Vazirmatn Local", sans-serif; font-size: 10px;',
+      'text-align: left; font-family: "Vazirmatn Local", Arial, sans-serif; font-size: 10px;',
+    ],
+  ].reduce((html, [current, previous]) => html.replace(current, previous), previousHtml);
+  assert.equal(
+    crypto.createHash('sha256').update(previousHtml, 'utf8').digest('hex'),
+    '7c10e8c77648a19ce994b3b6efa266dc1bcdaf6f2c62eebf7b5c7591d3f7a97c'
+  );
 
   try {
     liveInteractionSectorRepository.saveHtml(sector.id, {
@@ -273,7 +429,7 @@ test('DocMind seed upgrades the unchanged font template without overwriting admi
     });
     seedDatabase();
     assert.equal(
-      liveInteractionSectorRepository.findBySlug('docmind-ai').html_content,
+      liveInteractionSectorRepository.findBySlug('docmind').html_content,
       defaultHtml
     );
 
@@ -285,7 +441,7 @@ test('DocMind seed upgrades the unchanged font template without overwriting admi
     });
     seedDatabase();
     assert.equal(
-      liveInteractionSectorRepository.findBySlug('docmind-ai').html_content,
+      liveInteractionSectorRepository.findBySlug('docmind').html_content,
       adminHtml
     );
   } finally {
@@ -394,7 +550,7 @@ test('Live Interaction Sectors: bilingual sector CRUD, safe links, and HTML prev
   assert.equal(government.label_fa, 'ادارات، سازمان‌ها و بانک‌ها');
   assert.equal(government.label_en, 'Government Offices & Banking');
 
-  const docmind = adminList.body.data.find((sector) => sector.slug === 'docmind-ai');
+  const docmind = adminList.body.data.find((sector) => sector.slug === 'docmind');
   assert.ok(docmind);
   assert.equal(docmind.label_fa, 'ویرا داک‌مایند');
   assert.equal(docmind.has_html, true);
@@ -403,7 +559,8 @@ test('Live Interaction Sectors: bilingual sector CRUD, safe links, and HTML prev
     .get(`${endpoint}/${docmind.id}/html`)
     .expect(200);
   assert.equal(seededDocmindPreview.body.data.file_name, 'vira-docmind-interactive-demo.html');
-  assert.ok(seededDocmindPreview.body.data.html_content.includes('VIRA DocMind AI'));
+  assert.ok(seededDocmindPreview.body.data.html_content.includes('VIRA DocMind'));
+  assert.ok(!seededDocmindPreview.body.data.html_content.includes('VIRA DocMind AI'));
   assert.ok(seededDocmindPreview.body.data.html_content.includes('دموی مفهومی'));
   assert.ok(seededDocmindPreview.body.data.html_content.includes('RAG'));
   assert.ok(
@@ -415,12 +572,12 @@ test('Live Interaction Sectors: bilingual sector CRUD, safe links, and HTML prev
     .set('Authorization', `Bearer ${adminToken}`)
     .send({
       impact_en: 'Faster, audited government document workflows',
-      product_url: '/products/vira-docmind-ai?source=matcher',
+      product_url: '/products/vira-docmind?source=matcher',
       consultation_cta_fa: 'گفت‌وگو با کارشناس',
     })
     .expect(200);
   assert.equal(updated.body.data.impact_en, 'Faster, audited government document workflows');
-  assert.equal(updated.body.data.product_url, '/products/vira-docmind-ai?source=matcher');
+  assert.equal(updated.body.data.product_url, '/products/vira-docmind?source=matcher');
   assert.equal(updated.body.data.consultation_cta_fa, 'گفت‌وگو با کارشناس');
 
   await request(app)
@@ -608,7 +765,7 @@ test('GET /api/products supports pagination, sorting, and SQL LIKE search', asyn
   assert.equal(pageRes.body.data.length, 2);
   assert.equal(pageRes.body.pagination.total, 6);
   assert.equal(pageRes.body.pagination.totalPages, 3);
-  assert.equal(pageRes.body.data[0].slug, 'vira-docmind-ai');
+  assert.equal(pageRes.body.data[0].slug, 'vira-docmind');
 
   const searchRes = await request(app)
     .get(`/api/products?q=${encodeURIComponent('اتوگارد')}`)
