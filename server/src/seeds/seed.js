@@ -173,9 +173,11 @@ const DOCMIND_LIVE_INTERACTION_SECTOR = {
   is_active: true,
 };
 
-// SHA-256 of the v1 bundled demo; upgrade only this untouched file and preserve admin edits.
-const PREVIOUS_DOCMIND_DEMO_SHA256 =
-  '2c173712314a04fdd8c22cdf098b8cf8852813a5e632e1f850e1ad8efbd98af0';
+// Known bundled DocMind templates eligible for migration; custom admin HTML is preserved.
+const PREVIOUS_DOCMIND_DEMO_SHA256S = [
+  '2c173712314a04fdd8c22cdf098b8cf8852813a5e632e1f850e1ad8efbd98af0',
+  'f1b270aea7f9298a5085c8de1f38b3d874e124b31456473499d29092ab0f3217',
+];
 
 // Only upgrade these exact bundled v1 templates; custom admin HTML is left intact.
 const PREVIOUS_PRODUCT_DEMO_SHA256 = {
@@ -1511,10 +1513,12 @@ function seedDatabase() {
   if (
     savedDocmindSector?.html_content &&
     savedDocmindSector.file_name === 'vira-docmind-interactive-demo.html' &&
-    crypto
-      .createHash('sha256')
-      .update(savedDocmindSector.html_content, 'utf8')
-      .digest('hex') === PREVIOUS_DOCMIND_DEMO_SHA256
+    PREVIOUS_DOCMIND_DEMO_SHA256S.includes(
+      crypto
+        .createHash('sha256')
+        .update(savedDocmindSector.html_content, 'utf8')
+        .digest('hex')
+    )
   ) {
     liveInteractionSectorRepository.saveHtml(savedDocmindSector.id, {
       html_content: docmindHtml,
