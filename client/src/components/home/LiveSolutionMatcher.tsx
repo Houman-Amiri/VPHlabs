@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,10 +16,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { trackEvent } from '../../lib/analytics';
-import apiClient from '../../lib/axios';
-import { SandboxedHtmlFrame } from '../common/SandboxedHtmlFrame';
 import { useSiteStore } from '../../store/useSiteStore';
-import type { ApiSuccessResponse, LiveInteractionSector } from '../../types';
+import type { LiveInteractionSector } from '../../types';
 
 const SECTOR_ICONS = {
   Building2,
@@ -66,65 +64,6 @@ export function LiveSolutionMatcher() {
   const activeSectors = sectors.filter((sector) => sector.is_active);
   const active =
     activeSectors.find((sector) => sector.id === selectedId) || activeSectors[0];
-  const [sectorHtmlById, setSectorHtmlById] = useState<Record<number, string>>({});
-  const [loadingHtmlId, setLoadingHtmlId] = useState<number | null>(null);
-  const [htmlErrors, setHtmlErrors] = useState<Record<number, string>>({});
-  const [htmlRetryCount, setHtmlRetryCount] = useState(0);
-  const activeHtml = active
-    ? active.html_content || sectorHtmlById[active.id] || ''
-    : '';
-
-  useEffect(() => {
-    if (
-      !active ||
-      !active.has_html ||
-      active.html_content ||
-      sectorHtmlById[active.id] !== undefined
-    ) {
-      return;
-    }
-
-    const activeSectorId = active.id;
-    let cancelled = false;
-    setLoadingHtmlId(activeSectorId);
-    setHtmlErrors((previous) => ({ ...previous, [activeSectorId]: '' }));
-
-    apiClient
-      .get<ApiSuccessResponse<{ html_content: string }>>(
-        `/content/live-interaction/sectors/${activeSectorId}/html`,
-        { timeout: 0 }
-      )
-      .then((response) => {
-        if (!cancelled) {
-          setSectorHtmlById((previous) => ({
-            ...previous,
-            [activeSectorId]: response.data.data.html_content,
-          }));
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setHtmlErrors((previous) => ({
-            ...previous,
-            [activeSectorId]:
-              error instanceof Error ? error.message : 'دریافت پیش‌نمایش HTML ناموفق بود.',
-          }));
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingHtmlId(null);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    active?.id,
-    active?.has_html,
-    active?.html_content,
-    sectorHtmlById,
-    htmlRetryCount,
-  ]);
 
   const matcherBadge = getText('home.matcher_badge', lang, t('home.matcherBadge'));
   const matcherTitle = getText('home.matcher_title', lang, t('home.matcherTitle'));
@@ -190,42 +129,6 @@ export function LiveSolutionMatcher() {
               aria-labelledby={`solution-matcher-tab-${active.id}`}
               className="matcher-panel"
             >
-              {activeHtml.trim() && (
-                <div className="live-interaction-embed live-interaction-sector-embed">
-                  <SandboxedHtmlFrame
-                    className="live-interaction-embed-frame"
-                    title={
-                      isFa
-                        ? `پیش‌نمایش تعاملی ${active.label_fa}`
-                        : `${active.label_en || active.label_fa} interactive preview`
-                    }
-                    html={activeHtml}
-                    initialHeight={360}
-                    maxHeight={1400}
-                  />
-                </div>
-              )}
-              {active.has_html && !activeHtml && (
-                <div className="live-interaction-html-status" role="status">
-                  {loadingHtmlId === active.id ? (
-                    isFa ? 'در حال دریافت پیش‌نمایش تعاملی...' : 'Loading interactive preview...'
-                  ) : htmlErrors[active.id] ? (
-                    <>
-                      <span>{htmlErrors[active.id]}</span>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() => setHtmlRetryCount((count) => count + 1)}
-                      >
-                        {isFa ? 'تلاش دوباره' : 'Retry'}
-                      </button>
-                    </>
-                  ) : (
-                    isFa ? 'پیش‌نمایش در دسترس نیست.' : 'Preview is unavailable.'
-                  )}
-                </div>
-              )}
-
               <div className="grid-2 matcher-sector-content" style={{ alignItems: 'center' }}>
                 <div>
                   <div
@@ -286,6 +189,21 @@ export function LiveSolutionMatcher() {
                       </span>
                       {isFa ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
                     </Link>
+                    {active.has_html && active.recommended_slug && (
+                      <Link
+                        to={`/products/${encodeURIComponent(active.recommended_slug)}#interactive-demo`}
+                        className="btn btn-secondary"
+                        onClick={() =>
+                          trackEvent('interactive_sample_click', {
+                            product: active.recommended_slug,
+                            sector: active.slug,
+                          })
+                        }
+                      >
+                        <span>{t('products.viewInteractiveSample')}</span>
+                        {isFa ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+                      </Link>
+                    )}
                     <Link
                       to={getConsultationUrl(active, isFa)}
                       className="btn btn-secondary"

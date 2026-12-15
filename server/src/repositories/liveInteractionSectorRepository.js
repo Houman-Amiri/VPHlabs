@@ -75,6 +75,14 @@ const liveInteractionSectorRepository = {
     );
   },
 
+  findBySlug(slug) {
+    return hydrateSector(
+      prepareStmt('SELECT * FROM live_interaction_sectors WHERE slug = ?').get(
+        String(slug)
+      )
+    );
+  },
+
   create(entry) {
     const columns = CONTENT_COLUMNS.join(', ');
     const values = CONTENT_COLUMNS.map((column) => `@${column}`).join(', ');
@@ -242,6 +250,37 @@ const liveInteractionSectorRepository = {
     });
 
     return seedOnce(entry);
+  },
+
+  seedHtmlOnce(slug, html, seedKey) {
+    const db = getDb();
+    const seedOnce = db.transaction((item) => {
+      const existingMarker = prepareStmt(
+        'SELECT seed_key FROM application_seed_markers WHERE seed_key = ?'
+      ).get(seedKey);
+      if (existingMarker) return 0;
+
+      const existingSector = prepareStmt(
+        'SELECT id, html_content FROM live_interaction_sectors WHERE slug = ?'
+      ).get(item.slug);
+      if (!existingSector) return 0;
+
+      let saved = 0;
+      if (!existingSector.html_content) {
+        const savedHtml = this.saveHtml(existingSector.id, item.html);
+        if (!savedHtml) {
+          throw new Error(`Unable to seed HTML preview for sector "${item.slug}".`);
+        }
+        saved = 1;
+      }
+
+      prepareStmt(
+        'INSERT OR IGNORE INTO application_seed_markers (seed_key) VALUES (?)'
+      ).run(seedKey);
+      return saved;
+    });
+
+    return seedOnce({ slug, html });
   },
 
   seedInitial(entries) {
