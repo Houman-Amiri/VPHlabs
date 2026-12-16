@@ -46,7 +46,7 @@
   position: relative;
   display: block;
   width: min(100%, 960px);
-  aspect-ratio: 5 / 3;
+  aspect-ratio: 5 / 2;
   margin-inline: auto;
   overflow: hidden;
   isolation: isolate;
@@ -142,8 +142,8 @@
   height: 100%;
   padding: clamp(1rem, 5vw, 3rem);
   object-fit: contain;
-  /* Screen blending makes the MP4's pure-black backdrop visually transparent. */
-  mix-blend-mode: screen;
+  /* Lighten drops the black backdrop while keeping the logo's original colors vivid. */
+  mix-blend-mode: lighten;
   opacity: 0;
   transition: opacity 420ms ease;
 }
