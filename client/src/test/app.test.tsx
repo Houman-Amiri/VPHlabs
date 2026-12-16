@@ -231,7 +231,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
       noaShowcase.compareDocumentPosition(colleaguesBadge)
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     const noaVideo = noaShowcase.querySelector('video') as HTMLVideoElement;
-    expect(noaVideo).toHaveAttribute('src', '/noa-loader-alpha.webm');
+    expect(noaVideo).toHaveAttribute('src', '/noa-loader-alpha-v2.webm');
     expect(noaVideo.muted).toBe(true);
     const playVideo = vi.fn().mockResolvedValue(undefined);
     const pauseVideo = vi.fn();
