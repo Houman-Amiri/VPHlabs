@@ -6,7 +6,7 @@ import './NoaWebsiteShowcase.css';
 
 const NOA_WEBSITE_URL = 'https://noadev.ir/';
 const NOA_LOGO_URL = '/noa-logo.png';
-const NOA_LOADER_URL = '/noa-loader.mp4';
+const NOA_LOADER_URL = '/noa-loader-alpha.webm';
 
 export function NoaWebsiteShowcase() {
   const { i18n } = useTranslation();

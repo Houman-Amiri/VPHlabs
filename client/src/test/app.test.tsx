@@ -220,7 +220,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(noaShowcase).toHaveAttribute('href', 'https://noadev.ir/');
     expect(noaShowcase).toHaveAttribute('target', '_blank');
     const noaVideo = noaShowcase.querySelector('video') as HTMLVideoElement;
-    expect(noaVideo).toHaveAttribute('src', '/noa-loader.mp4');
+    expect(noaVideo).toHaveAttribute('src', '/noa-loader-alpha.webm');
     expect(noaVideo.muted).toBe(true);
     const playVideo = vi.fn().mockResolvedValue(undefined);
     const pauseVideo = vi.fn();
