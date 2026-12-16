@@ -182,7 +182,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(screen.queryByText(/شناسه ملی/)).toBeNull();
   });
 
-  it('AboutPage omits شناسه ملی & شماره مکانیزه and renders همکاران with LinkedIn & Instagram links', () => {
+  it('AboutPage includes the NoaDev hover showcase and renders همکاران with social links', async () => {
     useSiteStore.setState({
       teamMembers: [
         {
@@ -210,6 +210,29 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
         <AboutPage />
       </MemoryRouter>
     );
+
+    expect(
+      screen.getByText('اگر یک وبسایت مثل این نیاز داری روی کادر زیر کلیک کن!')
+    ).toBeInTheDocument();
+    const noaShowcase = screen.getByRole('link', {
+      name: 'باز کردن وبسایت NoaDev در زبانه جدید',
+    });
+    expect(noaShowcase).toHaveAttribute('href', 'https://noadev.ir/');
+    expect(noaShowcase).toHaveAttribute('target', '_blank');
+    const noaVideo = noaShowcase.querySelector('video') as HTMLVideoElement;
+    expect(noaVideo).toHaveAttribute('src', '/noa-loader.mp4');
+    expect(noaVideo.muted).toBe(true);
+    const playVideo = vi.fn().mockResolvedValue(undefined);
+    const pauseVideo = vi.fn();
+    Object.defineProperty(noaVideo, 'play', { configurable: true, value: playVideo });
+    Object.defineProperty(noaVideo, 'pause', { configurable: true, value: pauseVideo });
+
+    fireEvent.pointerEnter(noaShowcase);
+    await waitFor(() => expect(noaShowcase).toHaveClass('is-playing'));
+    expect(playVideo).toHaveBeenCalledTimes(1);
+    fireEvent.pointerLeave(noaShowcase);
+    expect(pauseVideo).toHaveBeenCalledTimes(1);
+    expect(noaShowcase).not.toHaveClass('is-playing');
 
     expect(screen.queryByText(/شناسه ملی/)).toBeNull();
     expect(screen.queryByText(/شماره مکانیزه/)).toBeNull();

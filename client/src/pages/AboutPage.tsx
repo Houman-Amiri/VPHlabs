@@ -14,6 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useSiteStore } from '../store/useSiteStore';
 import { SeoHead } from '../components/common/SeoHead';
+import { NoaWebsiteShowcase } from '../components/about/NoaWebsiteShowcase';
 
 export function AboutPage() {
   const { t, i18n } = useTranslation();
@@ -197,6 +198,8 @@ export function AboutPage() {
           </div>
         </section>
       </div>
+
+      <NoaWebsiteShowcase />
 
       {/* Team / Colleagues Introduction Section (معرفی همکاران) */}
       {teamMembers.length > 0 && (
