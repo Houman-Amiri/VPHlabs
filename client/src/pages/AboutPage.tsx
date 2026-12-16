@@ -20,7 +20,7 @@ export function AboutPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const isFa = lang.startsWith('fa');
-  const { services, teamMembers, getText } = useSiteStore();
+  const { services, teamMembers, getText, hasLoaded } = useSiteStore();
 
   const pageBadge = getText(
     'about.story_badge',
@@ -199,154 +199,12 @@ export function AboutPage() {
         </section>
       </div>
 
-      <NoaWebsiteShowcase />
-
-      {/* Team / Colleagues Introduction Section (معرفی همکاران) */}
-      {teamMembers.length > 0 && (
-        <section style={{ marginBottom: '2.5rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              gap: '1rem',
-              marginBottom: '1.5rem',
-            }}
-          >
-            <div>
-              <span className="badge" style={{ marginBottom: '0.6rem' }}>
-                <Users size={14} />
-                <span>{isFa ? 'همکاران ما' : 'Our Team'}</span>
-              </span>
-              <h2 style={{ margin: '0 0 0.35rem', fontSize: '1.45rem' }}>
-                {teamSectionTitle}
-              </h2>
-              <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-                {teamSectionSubtitle}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid-2">
-            {teamMembers.map((member) => {
-              const displayName = isFa
-                ? member.full_name_fa
-                : member.full_name_en || member.full_name_fa;
-              const displayRole = isFa
-                ? member.role_fa
-                : member.role_en || member.role_fa;
-              const displayBio = isFa
-                ? member.bio_fa
-                : member.bio_en || member.bio_fa;
-              const initial = (displayName || 'V').trim().charAt(0);
-
-              return (
-                <article
-                  key={member.id}
-                  className="card card-interactive team-card"
-                >
-                  <div>
-                    <div
-                      className="team-member-head"
-                      style={{ marginBottom: '1rem' }}
-                    >
-                      {member.avatar_url ? (
-                        <img
-                          src={member.avatar_url}
-                          alt={displayName}
-                          className="team-avatar"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="team-avatar-fallback" aria-hidden="true">
-                          {initial}
-                        </div>
-                      )}
-
-                      <div style={{ minWidth: 0 }}>
-                        <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.1rem' }}>
-                          {displayName}
-                        </h3>
-                        <div
-                          style={{
-                            fontSize: '0.85rem',
-                            fontWeight: 600,
-                            color: 'var(--accent-primary)',
-                          }}
-                        >
-                          {displayRole}
-                        </div>
-                      </div>
-                    </div>
-
-                    {displayBio && (
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: '0.91rem',
-                          color: 'var(--text-secondary)',
-                          lineHeight: 1.8,
-                        }}
-                      >
-                        {displayBio}
-                      </p>
-                    )}
-                  </div>
-
-                  {(member.linkedin_url || member.instagram_url) && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '0.55rem',
-                        paddingTop: '0.9rem',
-                        borderTop: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      {member.linkedin_url && (
-                        <a
-                          href={member.linkedin_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="social-pill"
-                          aria-label={`LinkedIn — ${displayName}`}
-                        >
-                          <Linkedin
-                            size={15}
-                            style={{ color: '#0a66c2', flexShrink: 0 }}
-                          />
-                          <span>LinkedIn</span>
-                          <ExternalLink size={12} style={{ opacity: 0.65 }} />
-                        </a>
-                      )}
-                      {member.instagram_url && (
-                        <a
-                          href={member.instagram_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="social-pill"
-                          aria-label={`Instagram — ${displayName}`}
-                        >
-                          <Instagram
-                            size={15}
-                            style={{ color: '#e1306c', flexShrink: 0 }}
-                          />
-                          <span>Instagram</span>
-                          <ExternalLink size={12} style={{ opacity: 0.65 }} />
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       {/* Registered Headquarters */}
-      <section className="card" style={{ marginBottom: '2.5rem' }}>
+      <section
+        className="card"
+        style={{ marginBottom: '2.5rem' }}
+        aria-labelledby="about-hq-title"
+      >
         <div
           style={{
             display: 'flex',
@@ -356,7 +214,9 @@ export function AboutPage() {
           }}
         >
           <Building size={20} style={{ color: 'var(--accent-primary)' }} />
-          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{hqCardTitle}</h2>
+          <h2 id="about-hq-title" style={{ margin: 0, fontSize: '1.15rem' }}>
+            {hqCardTitle}
+          </h2>
         </div>
         <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
           {getText(
@@ -365,6 +225,171 @@ export function AboutPage() {
             'همدان - ملایر - خیابان سعدی - کوچه مرتضی مهاجر - کوچه محبت - پلاک 4 - واحد 3'
           )}
         </p>
+      </section>
+
+      <NoaWebsiteShowcase />
+
+      {/* Team / Colleagues Introduction Section (معرفی همکاران) */}
+      <section
+        aria-labelledby="about-team-title"
+        style={{ marginBottom: '2.5rem' }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            marginBottom: '1.5rem',
+          }}
+        >
+          <div>
+            <span className="badge" style={{ marginBottom: '0.6rem' }}>
+              <Users size={14} />
+              <span>{isFa ? 'همکاران ما' : 'Our Team'}</span>
+            </span>
+            <h2
+              id="about-team-title"
+              style={{ margin: '0 0 0.35rem', fontSize: '1.45rem' }}
+            >
+              {teamSectionTitle}
+            </h2>
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
+              {teamSectionSubtitle}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid-2">
+          {teamMembers.map((member) => {
+            const displayName = isFa
+              ? member.full_name_fa
+              : member.full_name_en || member.full_name_fa;
+            const displayRole = isFa
+              ? member.role_fa
+              : member.role_en || member.role_fa;
+            const displayBio = isFa
+              ? member.bio_fa
+              : member.bio_en || member.bio_fa;
+            const initial = (displayName || 'V').trim().charAt(0);
+
+            return (
+              <article
+                key={member.id}
+                className="card card-interactive team-card"
+              >
+                <div>
+                  <div
+                    className="team-member-head"
+                    style={{ marginBottom: '1rem' }}
+                  >
+                    {member.avatar_url ? (
+                      <img
+                        src={member.avatar_url}
+                        alt={displayName}
+                        className="team-avatar"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="team-avatar-fallback" aria-hidden="true">
+                        {initial}
+                      </div>
+                    )}
+
+                    <div style={{ minWidth: 0 }}>
+                      <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.1rem' }}>
+                        {displayName}
+                      </h3>
+                      <div
+                        style={{
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                          color: 'var(--accent-primary)',
+                        }}
+                      >
+                        {displayRole}
+                      </div>
+                    </div>
+                  </div>
+
+                  {displayBio && (
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: '0.91rem',
+                        color: 'var(--text-secondary)',
+                        lineHeight: 1.8,
+                      }}
+                    >
+                      {displayBio}
+                    </p>
+                  )}
+                </div>
+
+                {(member.linkedin_url || member.instagram_url) && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '0.55rem',
+                      paddingTop: '0.9rem',
+                      borderTop: '1px solid var(--border-subtle)',
+                    }}
+                  >
+                    {member.linkedin_url && (
+                      <a
+                        href={member.linkedin_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="social-pill"
+                        aria-label={`LinkedIn — ${displayName}`}
+                      >
+                        <Linkedin
+                          size={15}
+                          style={{ color: '#0a66c2', flexShrink: 0 }}
+                        />
+                        <span>LinkedIn</span>
+                        <ExternalLink size={12} style={{ opacity: 0.65 }} />
+                      </a>
+                    )}
+                    {member.instagram_url && (
+                      <a
+                        href={member.instagram_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="social-pill"
+                        aria-label={`Instagram — ${displayName}`}
+                      >
+                        <Instagram
+                          size={15}
+                          style={{ color: '#e1306c', flexShrink: 0 }}
+                        />
+                        <span>Instagram</span>
+                        <ExternalLink size={12} style={{ opacity: 0.65 }} />
+                      </a>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+          {teamMembers.length === 0 && hasLoaded && (
+            <p
+              className="card"
+              role="status"
+              style={{
+                gridColumn: '1 / -1',
+                margin: 0,
+                color: 'var(--text-secondary)',
+              }}
+            >
+              {isFa
+                ? 'اطلاعاتی از همکاران برای نمایش ثبت نشده است.'
+                : 'No team profiles have been added yet.'}
+            </p>
+          )}
+        </div>
       </section>
 
       {/* All 12 Charter Clauses */}

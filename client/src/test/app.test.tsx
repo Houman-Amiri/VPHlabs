@@ -214,11 +214,22 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(
       screen.getByText('اگر یک وبسایت مثل این نیاز داری روی کادر زیر کلیک کن!')
     ).toBeInTheDocument();
+    const hqTitle = screen.getByRole('heading', {
+      name: 'نشانی دفتر مرکزی و اقامتگاه قانونی شرکت',
+    });
+    expect(
+      hqTitle.compareDocumentPosition(screen.getByText('معرفی ویژه'))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
     const noaShowcase = screen.getByRole('link', {
       name: 'باز کردن وبسایت NoaDev در زبانه جدید',
     });
     expect(noaShowcase).toHaveAttribute('href', 'https://noadev.ir/');
     expect(noaShowcase).toHaveAttribute('target', '_blank');
+    const colleaguesBadge = screen.getByText('همکاران ما');
+    expect(
+      noaShowcase.compareDocumentPosition(colleaguesBadge)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     const noaVideo = noaShowcase.querySelector('video') as HTMLVideoElement;
     expect(noaVideo).toHaveAttribute('src', '/noa-loader-alpha.webm');
     expect(noaVideo.muted).toBe(true);
@@ -243,6 +254,27 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(
       screen.getByRole('link', { name: /Instagram — شهرام امیری/i })
     ).toHaveAttribute('href', 'https://www.instagram.com/vphlabs');
+  });
+
+  it('AboutPage keeps the collaborators section visible below the showcase when no members exist', () => {
+    useSiteStore.setState({ teamMembers: [], services: [], hasLoaded: true });
+
+    render(
+      <MemoryRouter>
+        <AboutPage />
+      </MemoryRouter>
+    );
+
+    const noaShowcase = screen.getByRole('link', {
+      name: 'باز کردن وبسایت NoaDev در زبانه جدید',
+    });
+    const colleaguesBadge = screen.getByText('همکاران ما');
+    expect(
+      noaShowcase.compareDocumentPosition(colleaguesBadge)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      screen.getByText('اطلاعاتی از همکاران برای نمایش ثبت نشده است.')
+    ).toBeInTheDocument();
   });
 
   it('ThemeStore switches between dark and light mode on documentElement', () => {
