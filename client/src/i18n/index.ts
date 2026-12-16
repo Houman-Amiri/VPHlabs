@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { safeStorageGet, safeStorageSet } from '../lib/axios';
 
 const resources = {
   fa: {
@@ -273,9 +274,7 @@ const resources = {
 };
 
 const savedLang =
-  typeof window !== 'undefined'
-    ? localStorage.getItem('vph-lang') || 'fa'
-    : 'fa';
+  typeof window !== 'undefined' ? safeStorageGet('vph-lang') || 'fa' : 'fa';
 
 export function syncDocumentDirection(lang: string) {
   if (typeof document === 'undefined') return;
@@ -296,9 +295,7 @@ i18n.use(initReactI18next).init({
 syncDocumentDirection(savedLang);
 
 i18n.on('languageChanged', (lng) => {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('vph-lang', lng);
-  }
+  safeStorageSet('vph-lang', lng);
   syncDocumentDirection(lng);
 });
 

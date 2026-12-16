@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../lib/axios';
+import { offlineAssetUrl } from '../lib/offlineAssets';
 import { useSiteStore } from '../store/useSiteStore';
 import { SeoHead } from '../components/common/SeoHead';
 import {
@@ -188,7 +189,7 @@ export function ProductsPage() {
                   {product.image_url && (
                     <Link to={`/products/${product.slug}`}>
                       <img
-                        src={product.image_url}
+                        src={offlineAssetUrl(product.image_url)}
                         alt={isFa ? product.title_fa : product.title_en || product.title_fa}
                         loading="lazy"
                         style={{

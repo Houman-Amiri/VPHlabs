@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, Cpu } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../lib/axios';
 import { trackEvent } from '../lib/analytics';
+import { offlineAssetUrl } from '../lib/offlineAssets';
 import { SeoHead } from '../components/common/SeoHead';
 import { ErrorState, LoadingState } from '../components/common/UiStates';
 import { ProductInteractiveDemo } from '../components/products/ProductInteractiveDemo';
@@ -155,7 +156,7 @@ export function ProductDetailPage() {
 
           {product.image_url && (
             <img
-              src={product.image_url}
+              src={offlineAssetUrl(product.image_url)}
               alt={title}
               style={{
                 width: '100%',

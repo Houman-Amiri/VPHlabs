@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { trackEvent } from '../lib/analytics';
+import { safeStorageGet, safeStorageSet } from '../lib/axios';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -11,7 +12,7 @@ interface ThemeState {
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'dark';
-  const stored = localStorage.getItem('vph-theme');
+  const stored = safeStorageGet('vph-theme');
   if (stored === 'light' || stored === 'dark') return stored;
   return 'dark';
 }
@@ -27,9 +28,7 @@ applyThemeToDom(initialTheme);
 export const useThemeStore = create<ThemeState>((set, get) => ({
   theme: initialTheme,
   setTheme: (mode) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('vph-theme', mode);
-    }
+    safeStorageSet('vph-theme', mode);
     applyThemeToDom(mode);
     set({ theme: mode });
   },

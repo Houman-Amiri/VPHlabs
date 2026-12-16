@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Clock, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../lib/axios';
 import { formatLocaleDate, formatLocaleNumber } from '../lib/formatters';
+import { offlineAssetUrl } from '../lib/offlineAssets';
 import { useSiteStore } from '../store/useSiteStore';
 import { SeoHead } from '../components/common/SeoHead';
 import { BannerCarousel } from '../components/home/BannerCarousel';
@@ -377,7 +378,7 @@ export function HomePage() {
                     {article.cover_image && (
                       <Link to={`/articles/${article.slug}`}>
                         <img
-                          src={article.cover_image}
+                          src={offlineAssetUrl(article.cover_image)}
                           alt={
                             isFa
                               ? article.title_fa
