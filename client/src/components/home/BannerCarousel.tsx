@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { trackEvent } from '../../lib/analytics';
+import { offlineAssetUrl } from '../../lib/offlineAssets';
 import type { Banner } from '../../types';
 
 interface BannerCarouselProps {
@@ -99,7 +100,7 @@ export function BannerCarousel({ banners }: BannerCarouselProps) {
   const slideInner = (
     <>
       <img
-        src={current.image_url}
+        src={offlineAssetUrl(current.image_url)}
         alt={altText}
         className="banner-slide-img"
         loading={activeIndex === 0 ? 'eager' : 'lazy'}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import apiClient from '../lib/axios';
 import { trackEvent } from '../lib/analytics';
 import { formatLocaleDate, formatLocaleNumber } from '../lib/formatters';
+import { offlineAssetUrl } from '../lib/offlineAssets';
 import { useToastStore } from '../store/useToastStore';
 import { SeoHead } from '../components/common/SeoHead';
 import { ErrorState, LoadingState } from '../components/common/UiStates';
@@ -352,7 +353,7 @@ export function ArticleDetailPage() {
 
         {article.cover_image && (
           <img
-            src={article.cover_image}
+            src={offlineAssetUrl(article.cover_image)}
             alt={title}
             style={{
               width: '100%',

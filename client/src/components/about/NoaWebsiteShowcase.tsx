@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Beams from '../backgrounds/Beams';
+import { offlineAssetUrl } from '../../lib/offlineAssets';
 import './NoaWebsiteShowcase.css';
 
 const NOA_WEBSITE_URL = 'https://noadev.ir/';
@@ -108,12 +109,12 @@ export function NoaWebsiteShowcase() {
         <span className="noa-showcase-scanline" aria-hidden="true" />
 
         <span className="noa-showcase-logo-stage" aria-hidden="true">
-          <img className="noa-showcase-logo" src={NOA_LOGO_URL} alt="" />
+          <img className="noa-showcase-logo" src={offlineAssetUrl(NOA_LOGO_URL)} alt="" />
           <video
             ref={videoRef}
             className="noa-showcase-video"
-            src={NOA_LOADER_URL}
-            poster={NOA_LOGO_URL}
+            src={offlineAssetUrl(NOA_LOADER_URL)}
+            poster={offlineAssetUrl(NOA_LOGO_URL)}
             muted
             loop
             playsInline

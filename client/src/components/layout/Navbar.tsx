@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useSiteStore } from '../../store/useSiteStore';
 import { trackEvent } from '../../lib/analytics';
+import { offlineAssetUrl } from '../../lib/offlineAssets';
 import { SearchModal } from './SearchModal';
 
 export function Navbar() {
@@ -76,7 +77,7 @@ export function Navbar() {
           <Link to="/" className="brand-link" aria-label={brandName}>
             <span className="brand-logo-box">
               <img
-                src="/logo-vira.png"
+                src={offlineAssetUrl('/logo-vira.png')}
                 alt={brandName}
                 className="brand-logo-img"
               />

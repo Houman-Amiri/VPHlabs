@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSiteStore } from '../../store/useSiteStore';
+import { offlineAssetUrl } from '../../lib/offlineAssets';
 
 export function Footer() {
   const { t, i18n } = useTranslation();
@@ -64,7 +65,7 @@ export function Footer() {
             >
               <Link to="/" className="brand-logo-box" aria-label={legalName}>
                 <img
-                  src="/logo-vira.png"
+                  src={offlineAssetUrl('/logo-vira.png')}
                   alt={legalName}
                   className="brand-logo-img brand-logo-img--footer"
                 />
