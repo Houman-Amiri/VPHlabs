@@ -168,6 +168,8 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
 
     const logoImgs = container.querySelectorAll('img[src="/logo-vira.png"]');
     expect(logoImgs.length).toBe(2);
+    expect(container.querySelector('.footer-quick-links')).toBeInTheDocument();
+    expect(container.querySelector('.footer-meta')).toBeInTheDocument();
 
     // No link to /admin or /admin/login in public header/footer
     expect(container.querySelector('a[href*="/admin"]')).toBeNull();
@@ -182,7 +184,7 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(screen.queryByText(/شناسه ملی/)).toBeNull();
   });
 
-  it('AboutPage omits شناسه ملی & شماره مکانیزه and renders همکاران with LinkedIn & Instagram links', () => {
+  it('AboutPage includes the NoaDev hover showcase and renders همکاران with social links', async () => {
     useSiteStore.setState({
       teamMembers: [
         {
@@ -211,6 +213,40 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
       </MemoryRouter>
     );
 
+    expect(
+      screen.getByText('اگر یک وبسایت مثل این نیاز داری روی کادر زیر کلیک کن!')
+    ).toBeInTheDocument();
+    const hqTitle = screen.getByRole('heading', {
+      name: 'نشانی دفتر مرکزی و اقامتگاه قانونی شرکت',
+    });
+    expect(
+      hqTitle.compareDocumentPosition(screen.getByText('معرفی ویژه'))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    const noaShowcase = screen.getByRole('link', {
+      name: 'باز کردن وبسایت NoaDev در زبانه جدید',
+    });
+    expect(noaShowcase).toHaveAttribute('href', 'https://noadev.ir/');
+    expect(noaShowcase).toHaveAttribute('target', '_blank');
+    const colleaguesBadge = screen.getByText('همکاران ما');
+    expect(
+      noaShowcase.compareDocumentPosition(colleaguesBadge)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const noaVideo = noaShowcase.querySelector('video') as HTMLVideoElement;
+    expect(noaVideo).toHaveAttribute('src', '/noa-loader-alpha-v2.webm');
+    expect(noaVideo.muted).toBe(true);
+    const playVideo = vi.fn().mockResolvedValue(undefined);
+    const pauseVideo = vi.fn();
+    Object.defineProperty(noaVideo, 'play', { configurable: true, value: playVideo });
+    Object.defineProperty(noaVideo, 'pause', { configurable: true, value: pauseVideo });
+
+    fireEvent.pointerEnter(noaShowcase);
+    await waitFor(() => expect(noaShowcase).toHaveClass('is-playing'));
+    expect(playVideo).toHaveBeenCalledTimes(1);
+    fireEvent.pointerLeave(noaShowcase);
+    expect(pauseVideo).toHaveBeenCalledTimes(1);
+    expect(noaShowcase).not.toHaveClass('is-playing');
+
     expect(screen.queryByText(/شناسه ملی/)).toBeNull();
     expect(screen.queryByText(/شماره مکانیزه/)).toBeNull();
     expect(screen.getByText('مدیرعامل و هم‌بنیان‌گذار')).toBeInTheDocument();
@@ -220,6 +256,27 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
     expect(
       screen.getByRole('link', { name: /Instagram — شهرام امیری/i })
     ).toHaveAttribute('href', 'https://www.instagram.com/vphlabs');
+  });
+
+  it('AboutPage keeps the collaborators section visible below the showcase when no members exist', () => {
+    useSiteStore.setState({ teamMembers: [], services: [], hasLoaded: true });
+
+    render(
+      <MemoryRouter>
+        <AboutPage />
+      </MemoryRouter>
+    );
+
+    const noaShowcase = screen.getByRole('link', {
+      name: 'باز کردن وبسایت NoaDev در زبانه جدید',
+    });
+    const colleaguesBadge = screen.getByText('همکاران ما');
+    expect(
+      noaShowcase.compareDocumentPosition(colleaguesBadge)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      screen.getByText('اطلاعاتی از همکاران برای نمایش ثبت نشده است.')
+    ).toBeInTheDocument();
   });
 
   it('ThemeStore switches between dark and light mode on documentElement', () => {

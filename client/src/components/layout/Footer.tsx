@@ -54,6 +54,7 @@ export function Footer() {
         <div className="footer-grid">
           <div>
             <div
+              className="footer-brand-row"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -68,9 +69,10 @@ export function Footer() {
                   className="brand-logo-img brand-logo-img--footer"
                 />
               </Link>
-              <strong>{legalName}</strong>
+              <strong className="footer-brand-title">{legalName}</strong>
             </div>
             <p
+              className="footer-about"
               style={{
                 color: 'var(--text-secondary)',
                 fontSize: '0.9rem',
@@ -80,6 +82,7 @@ export function Footer() {
               {footerAbout}
             </p>
             <div
+              className="footer-registration-badge"
               style={{
                 display: 'inline-flex',
                 flexWrap: 'wrap',
@@ -109,10 +112,13 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 style={{ margin: '0 0 0.85rem', fontSize: '0.95rem' }}>
+            <h3
+              className="footer-column-title"
+              style={{ margin: '0 0 0.85rem', fontSize: '0.95rem' }}
+            >
               {quickLinksTitle}
             </h3>
-            <div className="footer-links-list">
+            <div className="footer-links-list footer-quick-links">
               <Link to="/">{t('nav.home')}</Link>
               <Link to="/products">{t('nav.products')}</Link>
               <Link to="/services">{t('nav.services')}</Link>
@@ -124,7 +130,10 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 style={{ margin: '0 0 0.85rem', fontSize: '0.95rem' }}>
+            <h3
+              className="footer-column-title"
+              style={{ margin: '0 0 0.85rem', fontSize: '0.95rem' }}
+            >
               {solutionsTitle}
             </h3>
             <div className="footer-links-list">
@@ -144,10 +153,14 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 style={{ margin: '0 0 0.85rem', fontSize: '0.95rem' }}>
+            <h3
+              className="footer-column-title"
+              style={{ margin: '0 0 0.85rem', fontSize: '0.95rem' }}
+            >
               {hqTitle}
             </h3>
             <div
+              className="footer-contact-list"
               style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -200,6 +213,7 @@ export function Footer() {
         </div>
 
         <div
+          className="footer-meta"
           style={{
             marginTop: '2.5rem',
             paddingTop: '1.25rem',
@@ -213,7 +227,7 @@ export function Footer() {
             color: 'var(--text-muted)',
           }}
         >
-          <span>{copyright}</span>
+          <span className="footer-copyright">{copyright}</span>
           <span className="mono">VPHLabs.com</span>
         </div>
       </div>
