@@ -2699,8 +2699,103 @@ html[dir='ltr'] .banner-arrow--next {
   }
 
   .site-footer {
-    margin-top: 2.75rem;
-    padding-top: 2.25rem;
+    margin-top: 1.5rem;
+    padding-top: 1.35rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .footer-brand-row {
+    gap: 0.5rem !important;
+    margin-bottom: 0.55rem !important;
+  }
+
+  .brand-logo-img--footer {
+    height: 1.85rem;
+  }
+
+  .footer-brand-title {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .footer-about {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-bottom: 0.55rem !important;
+    font-size: 0.77rem !important;
+    line-height: 1.5;
+    text-align: start;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .footer-registration-badge {
+    flex-wrap: nowrap !important;
+    gap: 0.35rem !important;
+    padding: 0.28rem 0.42rem !important;
+    font-size: 0.7rem !important;
+  }
+
+  .footer-column-title {
+    margin-bottom: 0.4rem !important;
+    font-size: 0.84rem !important;
+    line-height: 1.45;
+  }
+
+  .footer-links-list {
+    gap: 0.12rem;
+    font-size: 0.77rem;
+    line-height: 1.42;
+  }
+
+  .footer-links-list a {
+    padding-block: 0.05rem;
+  }
+
+  .footer-quick-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.35rem;
+    row-gap: 0.12rem;
+  }
+
+  .footer-contact-list {
+    gap: 0.38rem !important;
+    font-size: 0.77rem !important;
+    line-height: 1.45;
+  }
+
+  .footer-contact-list > div {
+    gap: 0.35rem !important;
+  }
+
+  .footer-contact-list svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .footer-meta {
+    margin-top: 1rem !important;
+    padding-top: 0.75rem !important;
+    gap: 0.35rem 0.65rem !important;
+    font-size: 0.71rem !important;
+    line-height: 1.45;
+    align-items: flex-start !important;
+  }
+
+  .footer-copyright {
+    text-align: start;
   }
 
   .toast-stack {

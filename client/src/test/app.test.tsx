@@ -168,6 +168,8 @@ describe('V.I.R.A Pardazesh Hoomaan Front-End Suite', () => {
 
     const logoImgs = container.querySelectorAll('img[src="/logo-vira.png"]');
     expect(logoImgs.length).toBe(2);
+    expect(container.querySelector('.footer-quick-links')).toBeInTheDocument();
+    expect(container.querySelector('.footer-meta')).toBeInTheDocument();
 
     // No link to /admin or /admin/login in public header/footer
     expect(container.querySelector('a[href*="/admin"]')).toBeNull();
